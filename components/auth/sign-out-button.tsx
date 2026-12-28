@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 
-export function SignOutButton() {
+export function SignOutButton({ className = "text-faint hover:bg-raised hover:text-muted" }: { className?: string }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   async function signOut() {
@@ -21,7 +21,7 @@ export function SignOutButton() {
     router.refresh();
   }
   return (
-    <button className="grid size-8 place-items-center rounded-lg text-faint hover:bg-raised hover:text-muted disabled:opacity-50" aria-label="Sign out" title="Sign out" disabled={pending} onClick={() => void signOut()}>
+    <button className={`grid size-9 shrink-0 place-items-center rounded-lg disabled:opacity-50 ${className}`} aria-label="Sign out" title="Sign out" disabled={pending} onClick={() => void signOut()}>
       {pending ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : <LogOut className="size-4" aria-hidden />}
     </button>
   );

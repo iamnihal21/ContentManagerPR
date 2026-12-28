@@ -24,6 +24,7 @@ export async function cancelScheduledPost(id: string): Promise<{ error?: string 
     if (!data.length) return { error: "This post is already publishing or no longer scheduled, so it cannot be cancelled." };
     revalidatePath("/calendar");
     revalidatePath("/posts");
+    revalidatePath("/");
     return {};
   } catch (error) {
     console.error("Cancel scheduled post failed", getErrorMessage(error));

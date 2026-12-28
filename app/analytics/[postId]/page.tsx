@@ -23,9 +23,9 @@ export default async function PostAnalyticsPage({ params }: { params: Promise<{ 
 
   return (
     <div className="space-y-6">
-      <Link href="/analytics" className="text-sm font-medium text-muted hover:text-ink">← All post analytics</Link>
+      <Link href="/analytics" className="text-sm font-semibold text-brand-300 hover:underline">← Analytics</Link>
       <header className="space-y-1">
-        <h1 className="line-clamp-3 break-words text-2xl font-semibold tracking-tight">{post.title || post.content || "Media post"}</h1>
+        <h1 className="page-title line-clamp-3 break-words">{post.title || post.content || "Media post"}</h1>
         {post.publishedAt && <p className="text-sm text-muted">Published <time dateTime={post.publishedAt}>{new Date(post.publishedAt).toISOString().slice(0, 10)}</time></p>}
         <p className="text-sm text-muted">Counts come from each platform. A dash means the platform did not return that metric.</p>
       </header>
@@ -52,7 +52,7 @@ export default async function PostAnalyticsPage({ params }: { params: Promise<{ 
         </table>
       </div>
       <section className="space-y-3" aria-labelledby="history-heading">
-        <div><h2 id="history-heading" className="text-base font-semibold">Views by day</h2>
+        <div><h2 id="history-heading" className="section-title">Views by day</h2>
           <p className="mt-1 text-sm text-muted">Total views across all destinations, saved at 9:00 AM and 11:30 PM IST and each time this page opens.</p></div>
         <div className="table-wrap">
           <table className="data-table min-w-[420px]">

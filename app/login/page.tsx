@@ -33,8 +33,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <Logo />
       </header>
       <main className="mx-auto w-full max-w-sm pb-16 pt-16 sm:pt-24">
-        <h1 className="text-2xl font-semibold tracking-tight text-ink">Sign in to {APP_NAME}</h1>
-        <p className="mt-1 text-sm text-muted">Plan, publish and track every channel from one place.</p>
+        <h1 className="text-[32px] font-extrabold leading-tight tracking-tight text-ink">Sign in to {APP_NAME}</h1>
+        <p className="mt-1 text-sm text-muted">Approve videos from Claude once and post them to every account.</p>
         {!isSupabaseConfigured() && <p className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">Supabase is not configured. Add the Supabase keys to .env.local to enable sign in.</p>}
         <div className="mt-8"><AuthForm next={next} /></div>
       </main>

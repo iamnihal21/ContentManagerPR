@@ -15,7 +15,7 @@ import { instagramLoginKind } from "@/lib/social/instagram";
 const pageSize = 20;
 
 export async function getPostAnalyticsList(page: number) {
-  if (samplePublishing()) { const posts = demoPosts.filter((post) => post.status === "published"); return { posts, hasMore: false, views: new Map(posts.map((post) => [post.id, { views: demoViews(post.id), capturedAt: new Date().toISOString() }])) }; }
+  if (samplePublishing()) { const posts = demoPosts.filter((post) => post.published_at); return { posts, hasMore: false, views: new Map(posts.map((post) => [post.id, { views: demoViews(post.id), capturedAt: new Date().toISOString() }])) }; }
   const workspace = await getActivityWorkspace();
   if (workspace === null) return null;
   if (!workspace) return { posts: [], hasMore: false, views: new Map<string, { views: number; capturedAt: string }>() };
@@ -144,8 +144,8 @@ async function saveSnapshots(workspace: string, postId: string, destinations: De
 
 export async function getPostAnalytics(postId: string) {
   if (samplePublishing()) {
-    const post = demoPosts.find((entry) => entry.id === postId && entry.status === "published");
-    return post ? { title: post.title, content: post.content, publishedAt: post.published_at, history: [] as { day: string; views: number }[], destinations: post.post_targets.map((target): DestinationMetrics => { const count = demoMetrics(post.id, target.platform); return { id: target.id, platform: target.platform, accountName: target.social_accounts.display_name, status: "published", metrics: { views: count.views, reach: count.reach, reactions: count.reactions, comments: count.comments, shares: count.shares } }; }) } : null;
+    const post = demoPosts.find((entry) => entry.id === postId && entry.published_at);
+    return post ? { title: post.title, content: post.content, publishedAt: post.published_at, history: [] as { day: string; views: number }[], destinations: post.post_targets.map((target): DestinationMetrics => { const count = demoMetrics(post.id, target.platform); return { id: target.id, platform: target.platform, accountName: target.social_accounts.display_name, status: target.status, metrics: target.status === "published" ? { views: count.views, reach: count.reach, reactions: count.reactions, comments: count.comments, shares: count.shares } : {}, ...(target.error_message && { note: target.error_message }) }; }) } : null;
   }
   const workspace = await getActivityWorkspace();
   if (workspace === null) return "sign-in" as const;

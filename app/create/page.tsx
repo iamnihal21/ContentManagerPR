@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { DatabaseZap, LockKeyhole } from "lucide-react";
 import { PostStudio } from "@/components/posts/post-studio";
@@ -26,5 +27,5 @@ export default async function CreatePostPage() {
     }
   }
 
-  return <div className="space-y-6"><header><h1 className="text-2xl font-semibold tracking-tight text-ink">Create post</h1><p className="mt-1 max-w-2xl text-sm text-muted">Select project accounts, attach media, and publish now or schedule for later.</p></header>{!authenticated && <div className="flex items-start gap-3 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800"><LockKeyhole className="mt-0.5 size-4 shrink-0" /><p className="flex-1">Sign in before creating a post.</p><Link href="/login" className="rounded-lg bg-blue-700 px-3 py-1.5 text-xs font-semibold text-white">Sign in</Link></div>}{setupError && <div className="flex gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800"><DatabaseZap className="mt-0.5 size-4 shrink-0" /><p>Apply the latest posts migration before using the composer. {setupError}</p></div>}{authenticated && !setupError && <PostStudio projects={projects} schedulerReady={Boolean(process.env.CRON_SECRET)} />}</div>;
+  return <div className="space-y-6"><PageHeader title="Create post" description="Upload a video, pick accounts, and post now or schedule it. Videos from Claude normally come through the inbox." />{!authenticated && <div className="flex items-start gap-3 rounded-2xl border border-line bg-raised px-4 py-3 text-sm text-ink"><LockKeyhole className="mt-0.5 size-4 shrink-0" /><p className="flex-1">Sign in before creating a post.</p><Link href="/login" className="rounded-lg bg-ink px-3 py-1.5 text-xs font-semibold text-page">Sign in</Link></div>}{setupError && <div className="flex gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800"><DatabaseZap className="mt-0.5 size-4 shrink-0" /><p>Apply the latest posts migration before using the composer. {setupError}</p></div>}{authenticated && !setupError && <PostStudio projects={projects} schedulerReady={Boolean(process.env.CRON_SECRET)} />}</div>;
 }

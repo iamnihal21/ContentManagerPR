@@ -2,41 +2,52 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { X } from "lucide-react";
 import { SignOutButton } from "@/components/auth/sign-out-button";
-import { APP_NAME } from "@/lib/brand";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { LogoMark } from "@/components/ui/logo";
-import { navigation } from "@/lib/navigation";
+import { APP_NAME } from "@/lib/brand";
+import { moreNavigation, navigation, type NavigationItem } from "@/lib/navigation";
 
-type SidebarProps = { open: boolean; onClose: () => void; account: string | null; demo: boolean };
+type SidebarProps = { account: string | null; demo: boolean; inbox: number };
 
-// Always visible on desktop, a drawer on small screens.
-export function Sidebar({ open, onClose, account, demo }: SidebarProps) {
+const isActive = (pathname: string, href: string) => href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+
+/** Dark menu on the left on wide screens; a scrolling bar across the top on phones and tablets. */
+export function Sidebar({ account, demo, inbox }: SidebarProps) {
   const pathname = usePathname();
+  const item = ({ label, href, icon: Icon, badge }: NavigationItem, small = false) => {
+    const active = isActive(pathname, href);
+    const count = badge === "inbox" ? inbox : 0;
+    return <Link key={href} href={href} aria-current={active ? "page" : undefined}
+      className={`flex shrink-0 items-center gap-3 rounded-[10px] whitespace-nowrap transition-colors ${small ? "min-h-10 px-3 text-sm" : "min-h-11 px-3 font-medium"} ${active ? "bg-em font-bold text-em-ink" : "text-[#b9cec4] hover:bg-[#13261d] hover:text-white"}`}>
+      <Icon className={small ? "size-4 shrink-0" : "size-5 shrink-0"} strokeWidth={1.8} aria-hidden />
+      <span className="lg:flex-1">{label}</span>
+      {count > 0 && <span className={`rounded-full px-2.5 text-[13px] font-bold ${active ? "bg-em-ink text-white" : "bg-pk text-pk-ink"}`} aria-label={`${count} waiting`}>{count}</span>}
+    </Link>;
+  };
+
   return (
-    <>
-      {open && <button className="fixed inset-0 z-40 bg-ink/30 lg:hidden" onClick={onClose} aria-label="Close navigation" />}
-      <aside className={`fixed inset-y-0 left-0 z-50 flex w-60 flex-col border-r border-line bg-canvas transition-transform lg:visible lg:translate-x-0 ${open ? "translate-x-0" : "invisible -translate-x-full"}`}>
-        <div className="flex h-16 shrink-0 items-center justify-between border-b border-line px-5">
-          <Link href="/posts" className="flex items-center gap-2.5 text-lg font-semibold tracking-tight text-ink" onClick={onClose}><LogoMark size={28} />{APP_NAME}</Link>
-          <button className="grid size-9 place-items-center rounded-lg text-muted hover:bg-raised lg:hidden" onClick={onClose} aria-label="Close menu"><X className="size-5" /></button>
+    <aside className="sticky top-0 z-40 flex items-center gap-2.5 overflow-x-auto bg-side px-3 py-2.5 text-[#e8f4ee] lg:fixed lg:inset-y-0 lg:left-0 lg:w-[236px] lg:flex-col lg:items-stretch lg:gap-6 lg:overflow-x-visible lg:overflow-y-auto lg:px-3.5 lg:py-5">
+      <Link href="/" className="flex shrink-0 items-center gap-2.5 px-1 text-xl font-extrabold lg:px-2" aria-label={`${APP_NAME} home`}>
+        <LogoMark size={30} /><span className="hidden lg:inline">{APP_NAME}</span>
+      </Link>
+      <nav className="flex gap-0.5 lg:flex-col" aria-label="Main navigation">{navigation.map((entry) => item(entry))}</nav>
+      <nav className="flex gap-0.5 lg:-mt-3 lg:flex-col lg:border-t lg:border-[#1d3529] lg:pt-3" aria-label="More">{moreNavigation.map((entry) => item(entry, true))}</nav>
+      <div className="ml-auto flex shrink-0 items-center gap-1 lg:hidden">
+        <ThemeToggle className="text-[#b9cec4] hover:bg-[#13261d] hover:text-white" />
+        {account && !demo && <SignOutButton className="text-[#b9cec4] hover:bg-[#13261d] hover:text-white" />}
+      </div>
+      <div className="mt-auto hidden gap-3 px-2 text-[13px] text-[#8fa79b] lg:grid">
+        {demo && <p>All videos, numbers and accounts here are sample data for the demo. Nothing is posted.</p>}
+        <div className="flex items-center gap-2.5 text-sm text-[#e8f4ee]">
+          {account ? <>
+            <span className="grid size-[34px] shrink-0 place-items-center rounded-full bg-em font-bold text-em-ink" aria-hidden>{account[0]?.toUpperCase()}</span>
+            <span className="min-w-0 flex-1 truncate" title={account}>{account}</span>
+          </> : <Link href="/login" className="flex-1 font-semibold text-em hover:underline">Sign in</Link>}
+          {account && !demo && <SignOutButton className="text-[#8fa79b] hover:bg-[#13261d] hover:text-white" />}
+          <ThemeToggle className="text-[#8fa79b] hover:bg-[#13261d] hover:text-white" />
         </div>
-        <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4" aria-label="Main navigation">
-          {navigation.map((group) => <div key={group.title}>
-            <p className="px-3 pb-1 text-xs font-medium text-faint">{group.title}</p>
-            <ul className="space-y-0.5">{group.items.map(({ label, href, icon: Icon }) => {
-              const active = pathname === href;
-              return <li key={href}><Link href={href} onClick={onClose} aria-current={active ? "page" : undefined} className={`flex min-h-9 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors ${active ? "bg-brand-50 text-brand-300" : "text-secondary hover:bg-raised"}`}>
-                <Icon className={`size-4 shrink-0 ${active ? "text-brand-300" : "text-faint"}`} aria-hidden /><span className="flex-1">{label}</span>
-              </Link></li>;
-            })}</ul>
-          </div>)}
-        </nav>
-        {account ? <div className="flex items-center gap-2 border-t border-line p-3">
-          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-brand-600 text-sm font-semibold text-white" aria-hidden>{account[0]?.toUpperCase()}</span>
-          <span className="min-w-0 flex-1 truncate text-sm" title={account}>{account}</span>{!demo && <SignOutButton />}
-        </div> : <div className="border-t border-line p-3"><Link href="/login" onClick={onClose} className="block rounded-lg px-3 py-2 text-sm font-medium text-brand-300 hover:bg-raised">Sign in</Link></div>}
-      </aside>
-    </>
+      </div>
+    </aside>
   );
 }

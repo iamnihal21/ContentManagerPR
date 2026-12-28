@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { DatabaseZap, LockKeyhole } from "lucide-react";
 import { ProjectManager, type ProjectView, type SocialAccountOption } from "@/components/projects/project-manager";
@@ -31,5 +32,5 @@ export default async function ProjectsPage() {
     }
   }
 
-  return <div className="space-y-6"><header><h1 className="text-2xl font-semibold tracking-tight text-ink">Projects</h1><p className="mt-1 max-w-2xl text-sm text-muted">Keep every brand or client separate, with its own accounts, content and analytics.</p></header>{!authenticated && <div className="flex items-start gap-3 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800"><LockKeyhole className="mt-0.5 size-4 shrink-0" /><p className="flex-1">Sign in before managing workspace projects.</p><Link href="/login" className="rounded-lg bg-blue-700 px-3 py-1.5 text-xs font-semibold text-white">Sign in</Link></div>}{setupError && <div className="flex gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800"><DatabaseZap className="mt-0.5 size-4 shrink-0" /><p>Apply the latest Supabase projects migration before using this page. {setupError}</p></div>}<ProjectManager projects={projects} accounts={accounts} enabled={authenticated && !setupError} /></div>;
+  return <div className="space-y-6"><PageHeader title="Projects" description="Keep each brand separate, like PropShort and PropCompare, with its own accounts, posts and numbers." />{!authenticated && <div className="flex items-start gap-3 rounded-2xl border border-line bg-raised px-4 py-3 text-sm text-ink"><LockKeyhole className="mt-0.5 size-4 shrink-0" /><p className="flex-1">Sign in before managing workspace projects.</p><Link href="/login" className="rounded-lg bg-ink px-3 py-1.5 text-xs font-semibold text-page">Sign in</Link></div>}{setupError && <div className="flex gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800"><DatabaseZap className="mt-0.5 size-4 shrink-0" /><p>Apply the latest Supabase projects migration before using this page. {setupError}</p></div>}<ProjectManager projects={projects} accounts={accounts} enabled={authenticated && !setupError} /></div>;
 }

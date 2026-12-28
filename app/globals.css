@@ -1,115 +1,165 @@
 @import "tailwindcss";
 
-/* Calm slate theme. One quiet blue for actions; sage means the AI is working, ochre means a person is. */
+/*
+ * Propcast look: white and near-black, one emerald for live and "approve", one soft pink for "waiting for you".
+ * Every page uses these tokens, so the theme lives here and nowhere else.
+ */
 @theme {
-  --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --color-brand-50: #eef2f6;
-  --color-brand-100: #dfe7ee;
-  --color-brand-200: #c3d0dc;
-  --color-brand-300: #35506a;
-  --color-brand-400: #6b87a0;
-  --color-brand-500: #4a6883;
-  --color-brand-600: #35506a;
-  --color-brand-700: #2a4056;
-  --color-page: #f4f6f8;
+  --font-sans: var(--font-schibsted), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --radius-lg: 0.625rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.25rem;
+
+  --color-em: #00a86b;
+  --color-em-ink: #04140d;
+  --color-pk: #ffd6e0;
+  --color-pk-ink: #5a1026;
+  --color-side: #0b0f0d;
+  --color-on-brand: #ffffff;
+
+  --color-brand-50: #e3f6ee;
+  --color-brand-100: #cdeedf;
+  --color-brand-200: #9fdcc2;
+  --color-brand-300: #00875a;
+  --color-brand-400: #00a86b;
+  --color-brand-500: #00a86b;
+  --color-brand-600: #0b0f0d;
+  --color-brand-700: #26302b;
+  --color-page: #ffffff;
   --color-canvas: #ffffff;
   --color-panel: #ffffff;
-  --color-raised: #eef1f4;
-  --color-hover: #e4e9ed;
-  --color-line: #dfe4e9;
-  --color-line-soft: #e9edf0;
-  --color-line-strong: #c5cdd5;
-  --color-ink: #1d2733;
-  --color-secondary: #3b4754;
-  --color-muted: #586574;
-  --color-faint: #6a7684;
-  --color-ai: #41695c;
-  --color-ai-soft: #e8f0ed;
-  --color-human: #80602f;
-  --color-human-soft: #f5efe4;
-  --color-chart: #4a6883;
-  --color-accent: #41695c;
-  /* Status colours, muted to sit with the slate. */
-  --color-emerald-50: #e8f0ed; --color-emerald-200: #c5d9d1; --color-emerald-700: #41695c; --color-emerald-800: #35574c;
-  --color-amber-50: #f7f2e8; --color-amber-200: #e5d8bd; --color-amber-800: #6f5327; --color-amber-900: #5f4721;
-  --color-rose-50: #f8eeee; --color-rose-200: #e6caca; --color-rose-600: #a24a4a; --color-rose-700: #8f3f3f; --color-rose-800: #7c3636;
-  --color-blue-50: #edf2f7; --color-blue-200: #c9d7e4; --color-blue-700: #3b5f80; --color-blue-800: #31506d;
+  --color-raised: #f3f6f4;
+  --color-hover: #e9efec;
+  --color-line: #e3e9e6;
+  --color-line-soft: #edf1ef;
+  --color-line-strong: #c9d3ce;
+  --color-ink: #0b0f0d;
+  --color-secondary: #2b3530;
+  --color-muted: #56625c;
+  --color-faint: #66726c;
+  --color-ai: #00875a;
+  --color-ai-soft: #e3f6ee;
+  --color-human: #b3264f;
+  --color-human-soft: #fff0f4;
+  --color-chart: #00a86b;
+  --color-accent: #00875a;
+  --color-emerald-50: #e3f6ee; --color-emerald-200: #a8e2c9; --color-emerald-700: #00875a; --color-emerald-800: #006b47;
+  --color-amber-50: #fff6e6; --color-amber-200: #f3dcae; --color-amber-600: #a8700f; --color-amber-800: #7a5212; --color-amber-900: #5e3f0e; --color-amber-950: #4a310a;
+  --color-rose-50: #fdecea; --color-rose-200: #f5c6c0; --color-rose-400: #e07a6e; --color-rose-600: #c0392b; --color-rose-700: #a93226; --color-rose-800: #8e2a20;
+  --color-blue-50: #f3f6f4; --color-blue-200: #e3e9e6; --color-blue-700: #0b0f0d; --color-blue-800: #2b3530;
 }
 
-/* Donut chart series, most to least. */
-:root { --series-1: #4a6883; --series-2: #7f9db3; --series-3: #8d9a8f; --series-other: #c5cdd5; }
+/* Chart series, most to least. */
+:root { --series-1: #00a86b; --series-2: #0b0f0d; --series-3: #ff8fab; --series-other: #c9d3ce; }
 
-/* In a layer, so a border-… utility can override it. */
 @layer base { * { border-color: var(--color-line); } }
 html { color-scheme: light; background: var(--color-page); }
 html[data-theme="dark"] {
   color-scheme: dark;
-  --color-page: #111820;
-  --color-canvas: #19232e;
-  --color-panel: #19232e;
-  --color-raised: #253240;
-  --color-hover: #2d3d4d;
-  --color-line: #344352;
-  --color-line-soft: #293744;
-  --color-line-strong: #526477;
-  --color-ink: #edf2f7;
-  --color-secondary: #d1dbe5;
-  --color-muted: #acbac9;
-  --color-faint: #93a5b7;
-  --color-brand-50: #263a4d;
-  --color-brand-100: #30475d;
-  --color-brand-200: #46627d;
-  --color-brand-300: #a8c9e8;
-  --color-ai: #98cdb7;
-  --color-ai-soft: #203b32;
-  --color-human: #d4b57c;
-  --color-human-soft: #3b3224;
-  --color-chart: #8db5d7;
-  --color-accent: #98cdb7;
-  --color-emerald-50: #203b32; --color-emerald-200: #3c6453; --color-emerald-700: #98cdb7; --color-emerald-800: #b5dfcc;
-  --color-amber-50: #3b3224; --color-amber-200: #6c5938; --color-amber-800: #e0c18a; --color-amber-900: #edcf9b;
-  --color-rose-50: #3c292e; --color-rose-200: #70444d; --color-rose-800: #f0b5bd;
-  --color-blue-50: #233648; --color-blue-200: #456480; --color-blue-800: #b1d1ee;
-  --series-1: #8db5d7; --series-2: #7195b0; --series-3: #91b39e; --series-other: #526477;
+  --color-on-brand: #04140d;
+  --color-page: #04140d;
+  --color-canvas: #071a12;
+  --color-panel: #071a12;
+  --color-raised: #0a1f16;
+  --color-hover: #10291e;
+  --color-line: #16302a;
+  --color-line-soft: #11271f;
+  --color-line-strong: #24473b;
+  --color-ink: #e8f4ee;
+  --color-secondary: #c9ddd3;
+  --color-muted: #9db3a8;
+  --color-faint: #8aa397;
+  --color-side: #020b07;
+  --color-brand-50: #0b2a1e;
+  --color-brand-100: #0f3626;
+  --color-brand-200: #17543b;
+  --color-brand-300: #3fd39a;
+  --color-brand-400: #00a86b;
+  --color-brand-600: #e8f4ee;
+  --color-brand-700: #c9ddd3;
+  --color-ai: #3fd39a;
+  --color-ai-soft: #0b2a1e;
+  --color-human: #ff9ab4;
+  --color-human-soft: #2a0f18;
+  --color-chart: #3fd39a;
+  --color-accent: #3fd39a;
+  --color-emerald-50: #0b2a1e; --color-emerald-200: #17543b; --color-emerald-700: #3fd39a; --color-emerald-800: #7fe6bd;
+  --color-amber-50: #2b2210; --color-amber-200: #5c4a20; --color-amber-600: #f1cf8a; --color-amber-800: #f1cf8a; --color-amber-900: #f7dca6; --color-amber-950: #f7dca6;
+  --color-rose-50: #2b0e0a; --color-rose-200: #5e231c; --color-rose-400: #ff8a7a; --color-rose-600: #ff8a7a; --color-rose-700: #ff8a7a; --color-rose-800: #ffb3a8;
+  --color-blue-50: #0a1f16; --color-blue-200: #16302a; --color-blue-700: #e8f4ee; --color-blue-800: #c9ddd3;
+  --series-1: #3fd39a; --series-2: #e8f4ee; --series-3: #ff9ab4; --series-other: #24473b;
 }
 .theme-sun { display: none; }
 html[data-theme="dark"] .theme-sun { display: block; }
 html[data-theme="dark"] .theme-moon { display: none; }
-body { min-width: 320px; background: var(--color-page); color: var(--color-ink); font-family: var(--font-sans); }
+body { min-width: 320px; background: var(--color-page); color: var(--color-ink); font-family: var(--font-sans); overflow-x: clip; }
 input::placeholder, textarea::placeholder { color: var(--color-faint); }
 @layer base { input, textarea, select { background: var(--color-canvas); } }
 button, a { -webkit-tap-highlight-color: transparent; }
-button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
-  outline: 2px solid var(--color-brand-300);
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible {
+  outline: 2px solid var(--color-em);
   outline-offset: 2px;
 }
+
 @layer components {
+/* Page titles: big, tight and heavy. */
+.page-title { font-size: clamp(1.75rem, 3.6vw, 2.75rem); line-height: 1.05; font-weight: 800; letter-spacing: -0.02em; color: var(--color-ink); }
+.page-sub { margin-top: 0.375rem; color: var(--color-muted); }
+.big-number { font-size: clamp(1.625rem, 2.6vw, 2.125rem); font-weight: 800; line-height: 1.1; letter-spacing: -0.01em; }
 .eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-faint); }
-.section-title { font-size: 0.9375rem; font-weight: 700; color: var(--color-ink); }
-.section-description { margin-top: 0.125rem; font-size: 0.8125rem; color: var(--color-muted); }
+.section-title { font-size: 1.25rem; line-height: 1.2; font-weight: 700; color: var(--color-ink); }
+.section-description { margin-top: 0.125rem; font-size: 0.875rem; color: var(--color-muted); }
+.card { border: 1px solid var(--color-line); border-radius: 1rem; background: var(--color-panel); padding: 1.25rem; }
+
+/* Round filter buttons. */
+.chip { display: inline-flex; align-items: center; gap: 0.375rem; min-height: 2.25rem; padding: 0 0.75rem; border-radius: 9999px; border: 1px solid var(--color-line); background: var(--color-canvas); font-size: 0.875rem; font-weight: 500; color: var(--color-ink); white-space: nowrap; }
+.chip:hover { border-color: var(--color-muted); }
+.chip[aria-current="page"], .chip[aria-pressed="true"], .chip.chip-on { background: var(--color-ink); color: var(--color-page); border-color: var(--color-ink); }
+
+/* Status labels. */
+.pill { display: inline-flex; align-items: center; gap: 0.375rem; border-radius: 9999px; padding: 0.125rem 0.625rem; font-size: 0.8125rem; font-weight: 600; white-space: nowrap; background: var(--color-raised); color: var(--color-ink); }
+.pill-ok { background: var(--color-emerald-50); color: var(--color-emerald-700); }
+.pill-wait { background: var(--color-human-soft); color: var(--color-human); }
+.pill-bad { background: var(--color-rose-50); color: var(--color-rose-700); }
+
+/* Platform marks: a small coloured square per network. */
+.pm { width: 1.375rem; height: 1.375rem; border-radius: 0.375rem; display: inline-grid; place-items: center; color: #fff; font-size: 0.6875rem; font-weight: 800; flex: none; line-height: 1; }
+.pm-instagram { background: linear-gradient(135deg, #f9ce34, #ee2a7b 55%, #6228d7); }
+.pm-facebook { background: #1877f2; }
+.pm-youtube { background: #ff0000; }
+.pm-linkedin { background: #0a66c2; }
+.pm-x, .pm-threads { background: #000; outline: 1px solid #fff3; }
 
 /* Shared table look for every list in the app. */
-.table-wrap { overflow-x: auto; border: 1px solid var(--color-line); border-radius: 0.75rem; background: var(--color-canvas); }
-.data-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.875rem; }
-.data-table thead th { background: var(--color-raised); padding: 0.625rem 1rem; font-size: 0.75rem; font-weight: 500; color: var(--color-muted); white-space: nowrap; }
-.data-table tbody td, .data-table tbody th { padding: 0.75rem 1rem; border-top: 1px solid var(--color-line); vertical-align: middle; font-weight: 400; }
-.data-table tbody tr:hover { background: var(--color-page); }
-.data-table .num { text-align: right; font-variant-numeric: tabular-nums; }
-.badge { display: inline-flex; align-items: center; gap: 0.25rem; border-radius: 9999px; padding: 0.125rem 0.5rem; font-size: 0.75rem; font-weight: 500; background: var(--color-raised); color: var(--color-secondary); white-space: nowrap; }
-.stat-tile { border: 1px solid var(--color-line); border-radius: 0.75rem; background: var(--color-panel); padding: 0.875rem 1rem; }
+.table-wrap { overflow-x: auto; border: 1px solid var(--color-line); border-radius: 1rem; background: var(--color-canvas); }
+.data-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9375rem; }
+.data-table thead th { padding: 0.75rem 1rem; font-size: 0.8125rem; font-weight: 600; color: var(--color-muted); white-space: nowrap; border-bottom: 1px solid var(--color-line); }
+.data-table tbody td, .data-table tbody th { padding: 0.875rem 1rem; border-bottom: 1px solid var(--color-line); vertical-align: middle; font-weight: 400; }
+.data-table tbody tr:last-child td, .data-table tbody tr:last-child th { border-bottom: 0; }
+.data-table tbody tr:hover { background: var(--color-raised); }
+.data-table .num { text-align: right; font-variant-numeric:; }
+.badge { display: inline-flex; align-items: center; gap: 0.25rem; border-radius: 9999px; padding: 0.125rem 0.625rem; font-size: 0.8125rem; font-weight: 600; background: var(--color-raised); color: var(--color-secondary); white-space: nowrap; }
+.stat-tile { border: 1px solid var(--color-line); border-radius: 1rem; background: var(--color-panel); padding: 1.25rem; }
 }
 
 /* Numbers outside tables (stat tiles, counters) line up too. */
-.num { font-variant-numeric: tabular-nums; }
+.num { font-variant-numeric:; }
 
-html[data-theme="dark"] .text-rose-600,
-html[data-theme="dark"] .text-rose-700 { color: #f0a3ad; }
-html[data-theme="dark"] .text-blue-700 { color: #a8c9e8; }
 html[data-theme="dark"] [data-sonner-toast] {
   --normal-bg: var(--color-canvas);
   --normal-text: var(--color-ink);
   --normal-border: var(--color-line);
 }
 
-/* The progress strip's moving line while the studio works. */
-@keyframes studio-slide { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; } }
+
+/* On phones a .stack table turns each row into label: value lines. Cells carry their label in data-label. */
+@media (max-width: 640px) {
+  .stack { min-width: 0 !important; }
+  .stack thead { display: none; }
+  .stack tr { display: grid; padding: 0.625rem 1rem; border-bottom: 1px solid var(--color-line); }
+  .stack tbody tr:last-child { border-bottom: 0; }
+  .stack td, .stack tbody th { display: flow-root; border: 0 !important; padding: 0.1875rem 0 !important; padding-inline-start: 7.5em !important; text-align: start !important; }
+  .stack td::before, .stack tbody th::before { content: attr(data-label); float: inline-start; width: 7em; margin-inline-start: -7.5em; color: var(--color-muted); font-weight: 400; }
+  .stack td:empty { display: none; }
+}

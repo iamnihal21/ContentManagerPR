@@ -10,12 +10,12 @@ export function ColumnChart({ title, description, data, unit }: { title: string;
   const ticks = data.length > 1 ? [data[0], data[Math.floor((data.length - 1) / 2)], data.at(-1)!] : data;
   return <figure className="rounded-2xl border border-line bg-panel p-4 sm:p-5">
     <figcaption>
-      <h3 className="font-semibold">{title}</h3>
+      <h3 className="text-lg font-bold">{title}</h3>
       {description && <p className="mt-1 text-sm text-muted">{description}</p>}
     </figcaption>
     {max === 0 ? <p className="mt-6 rounded-xl bg-raised p-4 text-sm text-muted">No {unit} recorded in this period yet.</p> : <>
       <div className="mt-5 flex items-start gap-3">
-        <span className="w-10 shrink-0 text-right text-xs tabular-nums text-faint">{formatNumber(max)}</span>
+        <span className="w-10 shrink-0 text-right text-xs text-faint">{formatNumber(max)}</span>
         <div className="relative h-40 flex-1 border-b border-line">
           <div className="absolute inset-x-0 top-0 border-t border-dashed border-line-soft" aria-hidden />
           <div className="flex h-full items-end gap-[2px]" role="img" aria-label={`${title}. Highest value ${formatNumber(max)} ${unit}.`}>
@@ -25,13 +25,13 @@ export function ColumnChart({ title, description, data, unit }: { title: string;
           </div>
         </div>
       </div>
-      <div className="ml-[3.25rem] mt-2 flex justify-between text-xs tabular-nums text-faint">{ticks.map((tick) => <span key={tick.label}>{tick.label}</span>)}</div>
+      <div className="ml-[3.25rem] mt-2 flex justify-between text-xs text-faint">{ticks.map((tick) => <span key={tick.label}>{tick.label}</span>)}</div>
     </>}
     <details className="mt-4 text-sm">
       <summary className="cursor-pointer text-brand-300">Show as table</summary>
       <table className="mt-2 w-full text-left">
         <thead className="text-secondary"><tr><th scope="col" className="py-1">Date</th><th scope="col" className="py-1 text-right">{unit[0].toUpperCase() + unit.slice(1)}</th></tr></thead>
-        <tbody className="divide-y divide-line-soft">{data.map((datum) => <tr key={datum.label}><td className="py-1">{datum.label}</td><td className="py-1 text-right tabular-nums">{formatNumber(datum.value)}</td></tr>)}</tbody>
+        <tbody className="divide-y divide-line-soft">{data.map((datum) => <tr key={datum.label}><td className="py-1">{datum.label}</td><td className="py-1 text-right">{formatNumber(datum.value)}</td></tr>)}</tbody>
       </table>
     </details>
   </figure>;
@@ -43,7 +43,7 @@ export type MeterRow = { label: string; value?: number; display: string; note?: 
 export function MeterList({ title, description, rows, empty }: { title: string; description?: string; rows: MeterRow[]; empty?: string }) {
   const max = Math.max(0, ...rows.map(({ value }) => value ?? 0));
   return <section className="rounded-2xl border border-line bg-panel p-4 sm:p-5">
-    <h3 className="font-semibold">{title}</h3>
+    <h3 className="text-lg font-bold">{title}</h3>
     {description && <p className="mt-1 text-sm text-muted">{description}</p>}
     {empty ? <p className="mt-4 rounded-xl bg-raised p-4 text-sm text-muted">{empty}</p> :
       <ul className="mt-4 divide-y divide-line-soft">
@@ -75,7 +75,7 @@ export function DonutChart({ title, description, parts, unit, centerLabel }: { t
     ...(rest.length ? [{ label: `Other (${rest.length})`, value: rest.reduce((sum, part) => sum + part.value, 0), color: "var(--series-other)" }] : [])];
   let offset = 0;
   return <figure className="rounded-xl border border-line bg-panel p-4 sm:p-5">
-    <figcaption><h3 className="font-semibold">{title}</h3>{description && <p className="mt-1 text-sm text-muted">{description}</p>}</figcaption>
+    <figcaption><h3 className="text-lg font-bold">{title}</h3>{description && <p className="mt-1 text-sm text-muted">{description}</p>}</figcaption>
     {slices.length < 2 ? <p className="mt-4 rounded-lg bg-raised p-4 text-sm text-muted">A split needs at least two {unit} with data. Everything so far comes from {slices[0]?.label ?? "no one"}.</p> :
       <div className="mt-5 flex flex-col items-center gap-6 sm:flex-row">
         <div className="relative size-40 shrink-0">

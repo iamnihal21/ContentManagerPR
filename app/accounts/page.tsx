@@ -3,18 +3,19 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { Info, Smartphone } from "lucide-react";
 import { ConnectionAction } from "@/components/accounts/connection-action";
-import { PlatformRow } from "@/components/accounts/provider-card";
+import { PageHeader } from "@/components/ui/page-header";
+import { PlatformMark } from "@/components/ui/platform-mark";
 import { FlashToast } from "@/components/ui/flash-toast";
 import { platformName } from "@/lib/analytics-providers";
 import { samplePublishing } from "@/lib/demo/mode";
-import { demoConnections } from "@/lib/demo/portal";
+import { demoAccountDetails, demoConnections } from "@/lib/demo/portal";
 import { isSupabaseConfigured } from "@/lib/env";
 import { connectErrorMessages, isInAppBrowser } from "@/lib/social/connect-errors";
 import { listSocialConnections } from "@/lib/social/connections";
-import { getConfiguredProviders, isSocialProvider, providerDefinitions, socialProviderIds } from "@/lib/social/providers";
+import { getConfiguredProviders, isSocialProvider, providerDefinitions, socialPlatforms, socialProviderIds, type SocialProviderId } from "@/lib/social/providers";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Connected accounts" };
+export const metadata: Metadata = { title: "Accounts" };
 export const dynamic = "force-dynamic";
 
 type SearchParams = Promise<{ connected?: string; error?: string; provider?: string }>;
@@ -59,63 +60,58 @@ export default async function AccountsPage({ searchParams }: { searchParams: Sea
   const accounts = connections.flatMap((connection) => (connection.social_accounts ?? []).map((account) => ({ ...account, connection })));
   const connectedName = query.connected && isSocialProvider(query.connected)
     ? providerDefinitions[query.connected].platforms.map((item) => item.name).join(" and ") : "Account";
+  const details = new Map(samplePublishing() ? demoAccountDetails.map((account) => [account.id, account]) : []);
+  const configured = (provider: SocialProviderId) => samplePublishing() || configuredProviders.includes(provider);
+  const platformCount = new Set(accounts.map((account) => account.platform)).size;
 
   return (
-    <div className="space-y-6">
+    <>
       <FlashToast type="success" message={query.connected ? `${connectedName} connected. Assign the accounts to a project to start posting.` : undefined} />
       <FlashToast type="error" message={query.error ? errorMessage(query.error, query.provider) : loadError || undefined} />
-      {inAppBrowser && <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800"><Smartphone className="mt-0.5 size-4 shrink-0" aria-hidden /><p>You are in an app&apos;s built-in browser. Open this page in Safari or Chrome to connect accounts.</p></div>}
-      <header><h1 className="text-2xl font-semibold tracking-tight text-ink">Connected accounts</h1><p className="mt-1 max-w-2xl text-sm text-muted">Connect the Facebook Pages, Instagram accounts and YouTube channels {APP_NAME} can publish to.</p></header>
+      <PageHeader title="Accounts" description={accounts.length ? `${accounts.length} ${accounts.length === 1 ? "account" : "accounts"} on ${platformCount} ${platformCount === 1 ? "platform" : "platforms"}. Each one signs in once; ${APP_NAME} keeps the keys encrypted.` : `Connect the Instagram accounts, Facebook Pages and YouTube channels ${APP_NAME} posts to.`} />
+      {inAppBrowser && <div className="mb-5 flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800"><Smartphone className="mt-0.5 size-4 shrink-0" aria-hidden /><p>You are in an app&apos;s built-in browser. Open this page in Safari or Chrome to connect accounts.</p></div>}
 
-      <section className="space-y-3" aria-labelledby="platforms">
-        <h2 id="platforms" className="text-base font-semibold">Platforms</h2>
-        <div className="table-wrap">
-          <table className="data-table min-w-[680px]">
-            <thead><tr><th scope="col">Platform</th><th scope="col" className="num">Accounts</th><th scope="col">Status</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
-            <tbody>
-              {socialProviderIds.flatMap((providerId) => {
-                const provider = providerDefinitions[providerId];
-                const providerConnections = connections.filter((item) => item.provider === providerId);
-                return provider.platforms.map((platform) => (
-                  <PlatformRow key={`${providerId}-${platform.id}`} provider={provider} platform={platform} configured={samplePublishing() || configuredProviders.includes(providerId)} connections={providerConnections} />
-                ));
-              })}
-            </tbody>
-          </table>
+      {(["instagram", "facebook", "youtube"] as const).filter((platform) => socialPlatforms.includes(platform)).map((platform) => {
+        const group = accounts.filter((account) => account.platform === platform);
+        const providers = socialProviderIds.filter((id) => providerDefinitions[id].platforms.some((item) => item.id === platform));
+        return <section key={platform} className="mb-6 grid gap-2.5" aria-labelledby={`platform-${platform}`}>
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <h2 id={`platform-${platform}`} className="section-title flex items-center gap-2.5"><PlatformMark platform={platform} />{platformName(platform)} <span className="text-sm font-medium text-muted">{group.length} {group.length === 1 ? "account" : "accounts"}</span></h2>
+            <div className="flex flex-wrap gap-2">{providers.map((provider) => <ConnectionAction key={provider} provider={provider} configured={configured(provider)}
+              name={providers.length > 1 ? providerDefinitions[provider].name : platformName(platform)} another={group.length > 0 || connections.some((connection) => connection.provider === provider)}
+              label={providers.length > 1 ? `${connections.some((connection) => connection.provider === provider) ? "Add" : "Connect"} with ${providerDefinitions[provider].name}` : undefined} />)}</div>
+          </div>
+          {group.length ? <div className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-2.5">
+            {group.map((account) => {
+              const detail = details.get(account.id), active = account.connection.status === "active", provider = account.connection.provider;
+              return <div key={account.id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-[14px] border border-line bg-panel p-3.5">
+                <span className={`grid size-[34px] place-items-center rounded-full text-sm font-bold ${detail ? detail.brand === "pc" ? "bg-pk text-em-ink" : "bg-em text-em-ink" : "bg-raised text-muted"}`} aria-hidden>{detail ? detail.brand === "pc" ? "PC" : "PS" : account.display_name.slice(0, 2).toUpperCase()}</span>
+                <div className="min-w-0"><b className="block truncate text-[15px]">{account.display_name}</b>
+                  <small className="block text-[13px] leading-snug text-muted">{[detail?.handle ?? (account.username ? `@${account.username}` : null), detail && `${detail.followers.toLocaleString("en-IN")} followers`, !detail && account.connection.connected_at && `since ${new Date(account.connection.connected_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}`].filter(Boolean).join(" · ")}</small></div>
+                {isSocialProvider(provider) && active && <ConnectionAction provider={provider} configured={configured(provider)} connectionId={account.connection.id} name={account.display_name} compact
+                  alsoDisconnects={(account.connection.social_accounts ?? []).filter((other) => other.id !== account.id).map((other) => other.display_name)} />}
+                <div className="col-span-3 -mt-1 flex items-center justify-between gap-2 border-t border-line-soft pt-2.5">
+                  {active ? <span className="pill pill-ok">Connected</span> : <span className="pill pill-wait">Signed out</span>}
+                  {isSocialProvider(provider) && !active && <ConnectionAction provider={provider} configured={configured(provider)} connectionId={account.connection.id} name={account.display_name} reconnect label="Sign in again" />}
+                </div>
+              </div>;
+            })}
+          </div> : <p className="rounded-[14px] border border-dashed border-line-strong p-5 text-sm text-muted">No {platformName(platform)} account yet. {platform === "instagram" ? "Business or creator accounts only." : platform === "facebook" ? "Pages you manage, not personal profiles." : "Any channel on a Google account."}</p>}
+        </section>;
+      })}
+
+      <section className="mb-6 grid gap-2.5" aria-labelledby="coming-next">
+        <h2 id="coming-next" className="section-title">Coming next</h2>
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-2.5">
+          {[["linkedin", "LinkedIn", "Company page posts"], ["x", "X", "Posts on your X account"], ["threads", "Threads", "Posts on your Threads profile"]].map(([id, name, note]) =>
+            <div key={id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-[14px] border border-line bg-raised p-3.5">
+              <PlatformMark platform={id} size={34} /><div><b className="block text-[15px]">{name}</b><small className="text-[13px] text-muted">{note}</small></div><span className="pill">Soon</span>
+            </div>)}
         </div>
-        <p className="flex gap-2 text-xs leading-5 text-muted"><Info className="mt-0.5 size-4 shrink-0" aria-hidden />Facebook &amp; Instagram uses one Facebook login and brings in Instagram accounts linked to your Pages. Instagram connects business or creator accounts with no Facebook Page. Use Connect another to add accounts under a different login. Personal Facebook profiles and personal Instagram accounts cannot publish automatically.</p>
+        <p className="text-[13px] text-muted">Claude already writes a post for each of these. Until they connect, copy the text from the inbox.</p>
       </section>
 
-      <section className="space-y-3" aria-labelledby="all-accounts">
-        <div className="flex items-baseline justify-between"><h2 id="all-accounts" className="text-base font-semibold">All accounts</h2><span className="text-sm text-muted">{accounts.length} {accounts.length === 1 ? "account" : "accounts"}</span></div>
-        <div className="table-wrap">
-          <table className="data-table min-w-[820px]">
-            <thead><tr><th scope="col">Account</th><th scope="col">Platform</th><th scope="col">Login</th><th scope="col">Connected</th><th scope="col">Status</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
-            <tbody>
-              {accounts.map((account) => (
-                <tr key={account.id}>
-                  <th scope="row">
-                    <div className="flex items-center gap-3">
-                      <span className="grid size-8 shrink-0 place-items-center rounded-full bg-raised text-xs font-semibold text-muted">{account.display_name.slice(0, 2).toUpperCase()}</span>
-                      <div className="min-w-0"><p className="truncate font-medium text-ink">{account.display_name}</p>{account.username && <p className="truncate text-xs text-muted">@{account.username}</p>}</div>
-                    </div>
-                  </th>
-                  <td>{platformName(account.platform)}</td>
-                  <td className="text-muted">{isSocialProvider(account.connection.provider) ? providerDefinitions[account.connection.provider].name : account.connection.provider}</td>
-                  <td className="whitespace-nowrap text-muted">{account.connection.connected_at ? new Date(account.connection.connected_at).toISOString().slice(0, 10) : "—"}</td>
-                  <td>{account.connection.status === "active" ? <span className="badge bg-emerald-50 text-emerald-800">Active</span> : <span className="badge bg-rose-50 text-rose-700">Reconnect needed</span>}</td>
-                  <td className="text-right">{isSocialProvider(account.connection.provider) && (
-                    <ConnectionAction provider={account.connection.provider} configured={configuredProviders.includes(account.connection.provider)}
-                      connectionId={account.connection.id} name={account.display_name} reconnect={account.connection.status !== "active"}
-                      alsoDisconnects={(account.connection.social_accounts ?? []).filter((other) => other.id !== account.id).map((other) => other.display_name)} />
-                  )}</td>
-                </tr>
-              ))}
-              {accounts.length === 0 && <tr><td colSpan={6} className="py-10 text-center text-muted">No accounts yet. Connect a platform above.</td></tr>}
-            </tbody>
-          </table>
-        </div>
-      </section>
-    </div>
+      <p className="flex gap-2 text-[13px] leading-5 text-muted"><Info className="mt-0.5 size-4 shrink-0" aria-hidden />Facebook &amp; Instagram uses one Facebook login and brings in the Instagram accounts linked to your Pages. Instagram on its own connects business or creator accounts with no Facebook Page. Personal Facebook profiles and personal Instagram accounts cannot post automatically.</p>
+    </>
   );
 }

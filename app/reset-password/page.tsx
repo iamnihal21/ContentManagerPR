@@ -37,7 +37,7 @@ export default function ResetPasswordPage() {
         <Logo />
       </header>
       <main className="mx-auto w-full max-w-sm pb-16 pt-16 sm:pt-24">
-        <h1 className="text-2xl font-semibold tracking-tight text-ink">Set a new password</h1>
+        <h1 className="text-[32px] font-extrabold leading-tight tracking-tight text-ink">Set a new password</h1>
         <p className="mt-1 text-sm text-muted">At least 8 characters, with a letter and a number.</p>
         <form onSubmit={submit} noValidate className="mt-8 space-y-4">
           <PasswordField label="New password" name="password" autoComplete="new-password" invalid={invalid.includes("password")} />

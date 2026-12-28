@@ -13,7 +13,7 @@ export function PostStudio({ projects, schedulerReady }: { projects: ComposerPro
         {[["Social post", false], ["YouTube Short", true]].map(([label, isYoutube]) => (
           <button key={String(label)} type="button" aria-pressed={youtube === isYoutube}
             onClick={() => setYoutube(Boolean(isYoutube))}
-            className={`min-h-11 rounded-lg px-4 text-sm font-semibold ${youtube === isYoutube ? "bg-brand-600 text-white" : "text-secondary"}`}>
+            className={`min-h-11 rounded-lg px-4 text-sm font-semibold ${youtube === isYoutube ? "bg-brand-600 text-on-brand" : "text-secondary"}`}>
             {label}
           </button>
         ))}

@@ -19,9 +19,13 @@ type Props = {
   reconnect?: boolean;
   /** A login for this method already exists: connecting adds another one. */
   another?: boolean;
+  /** Button text in place of the default. */
+  label?: string;
+  /** A small icon-only disconnect button, for account cards. */
+  compact?: boolean;
 };
 
-export function ConnectionAction({ provider, configured, connectionId, name, alsoDisconnects = [], reconnect, another }: Props) {
+export function ConnectionAction({ provider, configured, connectionId, name, alsoDisconnects = [], reconnect, another, label, compact }: Props) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
 
@@ -60,12 +64,15 @@ export function ConnectionAction({ provider, configured, connectionId, name, als
 
   if (!connectionId || reconnect) {
     return (
-      <Button size="sm" variant={reconnect || another ? "secondary" : "primary"} disabled={!configured} loading={pending} onClick={connect} title={configured ? undefined : "Add app credentials to enable"}>
+      <Button size="sm" variant={reconnect ? "secondary" : another ? "secondary" : "primary"} className={reconnect ? "!text-human" : ""} disabled={!configured} loading={pending} onClick={connect} title={configured ? undefined : "Add app credentials to enable"}>
         {!pending && (reconnect ? <RefreshCw className="size-4" aria-hidden /> : <Link2 className="size-4" aria-hidden />)}
-        {!configured ? "Setup required" : reconnect ? "Reconnect" : another ? "Connect another" : "Connect"}
+        {!configured ? "Setup required" : label ?? (reconnect ? "Reconnect" : another ? "Connect another" : "Connect")}
       </Button>
     );
   }
+
+  if (compact) return <button type="button" onClick={confirmDisconnect} disabled={pending} aria-label={`Disconnect ${name}`} title={`Disconnect ${name}`}
+    className="grid size-9 place-items-center rounded-lg text-faint hover:bg-raised hover:text-rose-700 disabled:opacity-50"><Unplug className="size-4" aria-hidden /></button>;
 
   return (
     <Button size="sm" variant="secondary" onClick={confirmDisconnect} loading={pending}>
