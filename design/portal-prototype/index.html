@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Propcast portal demo</title>
+<meta name="claude:search" content="A clickable demo of Propcast, a social media posting and analytics portal. Videos made in a Claude project arrive in an inbox, get approved once and are scheduled to Instagram, Facebook, YouTube, LinkedIn, X and Threads accounts. It has a home overview, inbox with per-platform captions, calendar, post history, analytics charts and connected accounts, in white, black and emerald. Like Buffer or Later for short real estate videos.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#04140d);--ink:light-dark(#0b0f0d,#e8f4ee);--mut:light-dark(#56625c,#9db3a8);
+--soft:light-dark(#f3f6f4,#0a1f16);--line:light-dark(#e3e9e6,#16302a);--card:light-dark(#ffffff,#071a12);
+--em:#00a86b;--em2:light-dark(#00875a,#3fd39a);--emf:light-dark(#e3f6ee,#0b2a1e);
+--pk:#ffd6e0;--pk2:light-dark(#b3264f,#ff9ab4);--pkf:light-dark(#fff0f4,#2a0f18);
+--red:light-dark(#c0392b,#ff8a7a);--side:light-dark(#0b0f0d,#020b07)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--em);outline-offset:2px}
+a{color:inherit}
+h1{font-size:clamp(28px,3.6vw,44px);line-height:1.05;font-weight:800;margin:0;letter-spacing:-.02em}
+h2{font-size:20px;line-height:1.2;margin:0;font-weight:700}
+h3{font-size:16px;margin:0;font-weight:700}
+p{margin:0}
+.app{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100%}
+.side{background:var(--side);color:#e8f4ee;padding:20px 14px;display:flex;flex-direction:column;gap:22px;position:sticky;top:0;height:100vh}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;padding:0 8px}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav a{flex:none;display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;text-decoration:none;color:#b9cec4;font-weight:500;min-height:44px}
+.nav a:hover{background:#13261d;color:#fff}
+.nav a.on{background:var(--em);color:#04140d;font-weight:700}
+.nav svg{width:20px;height:20px;flex:none}
+.nav .n{margin-left:auto;background:var(--pk);color:#5a1026;border-radius:99px;font-size:13px;font-weight:700;padding:1px 9px}
+.nav a.on .n{background:#04140d;color:#fff}
+.sidefoot{margin-top:auto;font-size:13px;color:#8fa79b;padding:0 8px;display:grid;gap:10px}
+.who{display:flex;gap:10px;align-items:center;color:#e8f4ee;font-size:14px}
+.av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--em);color:#04140d;flex:none}
+main{padding:28px max(3vw,16px) 64px;max-width:1320px;width:100%}
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-end;justify-content:space-between;margin-bottom:22px}
+.sub{color:var(--mut);margin-top:6px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600}
+.btn:hover{border-color:var(--mut)}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.go{background:var(--em);color:#04140d;border-color:var(--em);font-weight:700}
+.btn.go:disabled{opacity:.45;cursor:not-allowed}
+.btn.warn{color:var(--red)}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:500}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.grid{display:grid;gap:16px}
+.k4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.k2{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+.lab{font-size:14px;color:var(--mut)}
+.big{font-size:clamp(26px,2.6vw,34px);font-weight:800;line-height:1.1;letter-spacing:-.01em;margin-top:4px}
+.up{color:var(--em2);font-weight:600;font-size:14px}
+.dn{color:var(--red);font-weight:600;font-size:14px}
+.note{font-size:13px;color:var(--mut)}
+/* home band */
+.hero{background:var(--em);color:#04140d;border-radius:20px;padding:clamp(22px,3vw,36px);display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:center;margin-bottom:16px;overflow:hidden}
+.hero h1{max-width:14ch}
+.hero .sub{color:#0d3b29;max-width:46ch}
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:22px}
+.flow div{background:#04140d;color:#e8f4ee;border-radius:12px;padding:12px}
+.flow b{display:block;font-size:26px;line-height:1.1}
+.flow span{font-size:13px;color:#a9c9b9}
+.flow div.me{background:var(--pk);color:#5a1026}.flow div.me span{color:#7d2944}
+.heroart{display:flex;gap:14px;justify-content:center;align-items:flex-end}
+/* phone poster */
+.ph{position:relative;aspect-ratio:9/16;border-radius:18px;overflow:hidden;background:#000;color:#fff;box-shadow:0 18px 40px -18px #0008;flex:none}
+.ph svg.sky{position:absolute;inset:0;width:100%;height:100%}
+.ph .cap{position:absolute;left:8%;right:8%;top:16%;font-weight:800;line-height:1.05;text-shadow:0 2px 10px #0009}
+.ph .num{position:absolute;left:8%;right:8%;top:42%;font-weight:800;line-height:1;color:var(--k,#ffd34d);text-shadow:0 3px 14px #000a}
+.ph .sb{position:absolute;left:8%;right:8%;bottom:9%;background:#000b;border-radius:8px;padding:6px 8px;font-weight:600;line-height:1.25;text-align:center}
+.ph .lg{position:absolute;left:8%;top:6%;font-weight:800;letter-spacing:-.01em;display:flex;gap:5px;align-items:center}
+.ph .lg i{width:1.1em;height:1.1em;border-radius:4px;background:var(--em);display:inline-block}
+.ph .bar{position:absolute;left:0;bottom:0;height:3px;background:var(--em);width:0}
+.ph .play{position:absolute;right:8%;bottom:8%;width:48px;height:48px;border-radius:50%;background:#fffd;display:grid;place-items:center;border:0}
+.ph .sb{display:none}.ph.playing .sb{display:block}
+.ph .play svg{width:22px;height:22px;margin-left:3px}
+.ph.playing .play{display:none}
+/* lists */
+.list{display:grid;gap:8px}
+.it{display:grid;grid-template-columns:54px minmax(0,1fr);gap:12px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--card);text-align:left;width:100%}
+.it.on{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.it .ph{border-radius:8px;box-shadow:none}
+.it b{display:block;font-size:15px;line-height:1.25}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:2px 10px;font-size:13px;font-weight:600;white-space:nowrap}
+.pill.wait{background:var(--pkf);color:var(--pk2)}
+.pill.ok{background:var(--emf);color:var(--em2)}
+.pill.bad{background:light-dark(#fdecea,#2b0e0a);color:var(--red)}
+.pill.sch{background:var(--soft);color:var(--ink)}
+/* inbox detail */
+.inbox{display:grid;grid-template-columns:300px minmax(0,1fr);gap:20px;align-items:start}
+.det{display:grid;grid-template-columns:260px minmax(0,1fr);gap:20px;align-items:start}
+.stick{position:sticky;top:20px;display:grid;gap:12px}
+.meta{display:flex;flex-wrap:wrap;gap:6px 14px;color:var(--mut);font-size:14px;margin-top:8px}
+.score{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.score div{background:var(--soft);border-radius:12px;padding:12px}
+.score b{display:block;font-size:22px;line-height:1.15}
+.meter{height:8px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:8px}
+.meter i{display:block;height:100%;background:var(--em)}
+.meter.lo i{background:var(--pk2)}
+.chk{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}
+.chk:first-of-type{border-top:0}
+.chk input{width:20px;height:20px;margin-top:2px;accent-color:var(--em);flex:none}
+.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin:0 -4px 12px;padding:0 4px}
+.tabs button{flex:none;border:0;background:none;padding:10px 12px;min-height:44px;font-weight:600;color:var(--mut);border-bottom:2px solid transparent;white-space:nowrap;display:flex;gap:8px;align-items:center}
+.tabs button.on{color:var(--ink);border-color:var(--ink)}
+textarea,input[type=text],input[type=datetime-local]{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:12px;font-size:16px;line-height:1.5}
+textarea{min-height:190px;resize:vertical}
+.cnt{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-top:6px}
+.cnt .over{color:var(--red);font-weight:700}
+.acc{display:grid;gap:12px}
+.accg{display:grid;gap:8px}
+.accg>div:first-child{display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:14px}
+.tog{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 12px 0 6px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-size:14px}
+.tog.on{border-color:var(--em);background:var(--emf)}
+.tog[disabled]{opacity:.5;cursor:not-allowed}
+.pm{width:22px;height:22px;border-radius:6px;display:inline-grid;place-items:center;color:#fff;font-size:11px;font-weight:800;flex:none;line-height:1}
+.pm.ig{background:linear-gradient(135deg,#f9ce34,#ee2a7b 55%,#6228d7)}
+.pm.fb{background:#1877f2}.pm.yt{background:#ff0000}.pm.li{background:#0a66c2}.pm.x{background:#000;outline:1px solid #fff3}.pm.th{background:#000;outline:1px solid #fff3}
+.acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:4px}
+.claims{display:grid;gap:0}
+.claims div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:15px}
+.claims div:first-child{border-top:0}
+.claims span{color:var(--mut);font-size:14px;text-align:right}
+/* calendar */
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}
+.day{background:var(--soft);border-radius:14px;padding:10px;min-height:260px;display:grid;align-content:start;gap:8px}
+.day.today{background:var(--emf);box-shadow:inset 0 0 0 2px var(--em)}
+.day h3{font-size:14px;display:flex;justify-content:space-between}
+.day h3 span{color:var(--mut);font-weight:500}
+.ev{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px;font-size:13px;line-height:1.3;display:grid;gap:6px}
+.ev b{font-size:14px}
+.ev .row{gap:4px}
+.ev .pm{width:18px;height:18px;font-size:9px;border-radius:5px}
+/* tables */
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-weight:600;color:var(--mut);font-size:13px;padding:10px 12px;border-bottom:1px solid var(--line)}
+td{padding:12px;border-bottom:1px solid var(--line);vertical-align:middle}
+td .pm{width:20px;height:20px;font-size:10px}
+.dots{display:flex;gap:4px;flex-wrap:wrap}
+.dots .pm{position:relative}
+.dots .pm.f::after{content:"";position:absolute;right:-3px;top:-3px;width:9px;height:9px;border-radius:50%;background:var(--red);border:2px solid var(--card)}
+.dots .pm.s{opacity:.35}
+/* charts */
+.bars{display:grid;gap:10px}
+.bars div{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr) 56px;gap:12px;align-items:center;font-size:14px}
+.bars i{display:block;height:14px;border-radius:6px;background:var(--ink)}
+.bars i.a{background:var(--em)}
+.bars em{font-style:normal;text-align:right;font-weight:600}
+svg.ln{width:100%;height:240px;display:block}
+.find{background:var(--pk);color:#3d0718;border-radius:20px;padding:clamp(22px,3vw,34px);margin-bottom:16px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:center}
+.find .sub{color:#6b2039}
+.find .bars i{background:#3d0718}.find .bars i.a{background:#b3264f}
+/* accounts */
+.plat{display:grid;gap:10px;margin-bottom:22px}
+.plat>div:first-child{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.accs{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.ac{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.ac b{display:block;font-size:15px}
+.ac small{color:var(--mut);font-size:13px}
+/* dialog + toast */
+dialog{border:0;border-radius:18px;padding:0;width:min(560px,calc(100vw - 24px));background:var(--card);color:var(--ink);box-shadow:0 30px 80px -20px #000a}
+dialog::backdrop{background:#04140daa}
+.dl{padding:22px;display:grid;gap:14px}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:22px;text-align:center;color:var(--mut)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,24px);opacity:0;pointer-events:none;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;transition:transform .25s,opacity .25s;z-index:9;max-width:calc(100vw - 32px)}
+#toast.show{transform:translate(-50%,0);opacity:1}
+.empty{padding:40px 20px;text-align:center;color:var(--mut)}
+@media(max-width:1100px){.det{grid-template-columns:minmax(0,1fr)}.stick{position:static;grid-template-columns:200px minmax(0,1fr);align-items:start}.k4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}.side{position:sticky;top:0;height:auto;flex-direction:row;align-items:center;padding:10px 12px;gap:10px;z-index:5;overflow-x:auto}.nav{flex-direction:row}.nav a{padding:8px 12px;white-space:nowrap}.sidefoot{display:none}.brand span{display:none}.inbox,.k2,.hero,.find{grid-template-columns:minmax(0,1fr)}.heroart{display:none}.cal{grid-template-columns:minmax(0,1fr)}.day{min-height:0}.score{grid-template-columns:repeat(2,minmax(0,1fr))}.flow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.stick{grid-template-columns:minmax(0,1fr)}.stick .ph{max-width:240px;margin:auto}.k4{grid-template-columns:minmax(0,1fr)}.bars div{grid-template-columns:100px minmax(0,1fr) 56px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#00a86b"/><circle cx="9.5" cy="16" r="3.2" fill="#04140d"/><path d="M12.5 16C16.5 16 17 9.5 23.5 9.5M12.5 16H24M12.5 16C16.5 16 17 22.5 23.5 22.5" fill="none" stroke="#04140d" stroke-width="2.4" stroke-linecap="round"/></svg><span>Propcast</span></div>
+    <nav class="nav" id="nav"></nav>
+    <div class="sidefoot">
+      <p>All videos, numbers and accounts here are sample data for the demo. Nothing is posted.</p>
+      <div class="who"><span class="av">PS</span><span>PropShort team</span></div>
+    </div>
+  </aside>
+  <main id="main"></main>
+</div>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+const P={ig:{n:"Instagram",m:"IG"},fb:{n:"Facebook",m:"f"},yt:{n:"YouTube",m:"▶"},li:{n:"LinkedIn",m:"in"},x:{n:"X",m:"X"},th:{n:"Threads",m:"@"}};
+const pm=k=>`<span class="pm ${k}" title="${P[k].n}" aria-label="${P[k].n}">${P[k].m}</span>`;
+const fmt=n=>new Intl.NumberFormat("en-IN").format(Math.round(n));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id);
+
+const accounts=[
+ {id:"a1",p:"ig",n:"PropShort",h:"@propshort.in",f:48200,b:"ps"},
+ {id:"a2",p:"ig",n:"PropCompare",h:"@propcompare",f:12600,b:"pc"},
+ {id:"a3",p:"ig",n:"PropShort Ahmedabad",h:"@propshort.amd",f:9100,b:"ps"},
+ {id:"a4",p:"ig",n:"PropShort NRI",h:"@propshort.nri",f:6400,b:"ps"},
+ {id:"a5",p:"ig",n:"PropShort Luxury",h:"@propshort.luxe",f:3200,b:"ps"},
+ {id:"a6",p:"fb",n:"PropShort",h:"PropShort India",f:31500,b:"ps"},
+ {id:"a7",p:"fb",n:"PropCompare",h:"PropCompare",f:8800,b:"pc"},
+ {id:"a8",p:"fb",n:"PropShort Ahmedabad",h:"PropShort Ahmedabad",f:5200,b:"ps"},
+ {id:"a9",p:"fb",n:"PropShort NRI",h:"PropShort NRI",f:4100,b:"ps",off:true},
+ {id:"a10",p:"fb",n:"PropShort Gujarat",h:"PropShort Gujarat",f:2700,b:"ps"},
+ {id:"a11",p:"yt",n:"PropShort",h:"@PropShort",f:22400,b:"ps"},
+ {id:"a12",p:"yt",n:"PropCompare",h:"@PropCompare",f:4900,b:"pc"},
+ {id:"a13",p:"li",n:"PropShort",h:"Company page",f:3600,b:"ps"},
+ {id:"a14",p:"x",n:"PropShort",h:"@PropShortIN",f:2100,b:"ps"},
+ {id:"a15",p:"th",n:"PropShort",h:"@propshort.in",f:5300,b:"ps"}];
+
+const looks={1:"Map and route",2:"Luxury night",3:"NRI journey",4:"City at street level",5:"Safety check",6:"Land and plots"};
+const vids=[
+ {id:"v1",t:"₹271 crore ka penthouse: andar kya hai?",look:2,len:74,score:94,screens:31,longest:2.9,voice:1,at:"Today, 9:42 AM",st:"wait",scene:"towers",pal:["#1a1035","#06030d"],k:"#ffd34d",num:"₹271 Cr",cap:"Ek ghar. ₹271 crore.",lines:["Ek ghar. ₹271 crore.","Lekin asli sawaal yeh hai…","is keemat mein milta kya hai?","Comment LINK"],
+  confirm:["The buyer's name is left out of the video and captions","Price per square foot is rounded to the nearest thousand"],
+  claims:[["Sale price of the apartment","ET Realty · 2 days ago"],["Carpet area and floor","Registration papers via ET Realty"],["Stamp duty paid","Same report"],["Earlier record deal in the area","Mint · last year"]],
+  posts:{ig:"🏙️ ₹271 crore mein ek ghar? Haan, sach mein.\nMumbai ke ek penthouse ki deal ne naya record bana diya.\nIs keemat mein har square foot ek chhoti car jitna mehenga hai.\nAap itne paise se ghar lete ya 50 flats?\n👉 Comment \"LINK\" aur hum aapko PropShort app bhejenge.\n\n#RealEstate #PropertyNews #LuxuryHomes #Mumbai #Penthouse #PropShort",
+   yt:{title:"₹271 crore ka ghar: is keemat mein kya milta hai?",desc:"Mumbai ki ek penthouse deal ne naya record banaya.\nHar square foot ki keemat dekh kar aap chaunk jayenge.\nAap is paise se kya kharidte?\n#Shorts #RealEstate #LuxuryHomes"},
+   li:"One apartment. ₹271 crore.\n\n• A Mumbai penthouse just set a new benchmark for luxury housing.\n• The price per square foot is now far above the city's premium average.\n• Ultra-luxury demand keeps rising even as mid-segment sales slow.\n\nWhat this means: India's top-end market is moving on its own cycle, driven by wealth creation, not by home loan rates.\n\nIs ultra-luxury a real asset class in India now, or a few headline deals?\n\n#RealEstate #LuxuryRealEstate #Mumbai #IndiaGrowth",
+   x:"₹271 crore for one apartment. A Mumbai penthouse just set a new record, and the price per sq ft is far above the premium average. Smart asset or status symbol? #RealEstate",
+   th:"₹271 crore. Ek ghar ke liye. 🏙️\nMumbai mein ek penthouse ne naya record bana diya.\nAap is paise se ghar lete ya poora building? 😄 #RealEstate"}},
+ {id:"v2",t:"Dholera semiconductor plant: plots ka kya hoga?",look:1,len:81,score:91,screens:35,longest:3.0,voice:2,at:"Today, 8:15 AM",st:"wait",scene:"map",pal:["#06283d","#021018"],k:"#5ee0a8",num:"Dholera",cap:"Gujarat ka next big bet?",lines:["Gujarat ka next big bet?","Plant aa raha hai…","lekin plot kharidne se pehle","yeh 3 baatein jaan lo"],
+  confirm:["One voice retake was used: the first take said \"Dholera\" wrongly","Plot price range is from one research report only"],
+  claims:[["Plant investment approved","PIB · 5 days ago"],["Expected jobs","State government release"],["Plot price range near the SIR","ANAROCK report · this quarter"]],
+  posts:{ig:"🏭 Dholera mein chip plant. Aapke plot ka kya?\nGujarat mein semiconductor plant ko manzoori mil gayi hai.\nIsse aas paas ki zameen ki demand badh sakti hai, lekin har plot safe nahi.\nAap Dholera mein invest karenge?\n👉 Comment \"LINK\" aur hum aapko PropShort app bhejenge.\n\n#RealEstate #Dholera #Gujarat #Semiconductor #LandInvestment #PropertyNews",
+   yt:{title:"Dholera chip plant: plot lene se pehle yeh dekho",desc:"Gujarat mein semiconductor plant ko manzoori mili.\nZameen ki demand badh sakti hai, lekin risk bhi hai.\nAap invest karenge?\n#Shorts #Dholera #RealEstate"},
+   li:"A semiconductor plant is coming to Dholera.\n\n• The project has received approval, with large investment and jobs expected.\n• Land demand near the special investment region could rise.\n• Not every plot is in the planned zone: title and zoning checks matter.\n\nWhat this means: infrastructure creates value, but only inside the plan.\n\nWould you invest in land around new industrial corridors?\n\n#RealEstate #Gujarat #Dholera #Semiconductors",
+   x:"A semiconductor plant is coming to Dholera. Land demand nearby could rise, but not every plot is inside the planned zone. Would you buy land here? #Dholera #RealEstate",
+   th:"Dholera mein chip plant aa raha hai. 🏭\nZameen ka rate badhega? Shayad. Lekin plot ka zone pehle check karo.\nAap invest karoge? #Dholera"}},
+ {id:"v3",t:"Ahmedabad mein NRI ghar kyun le rahe hain?",look:3,len:68,score:88,screens:29,longest:2.8,voice:1,at:"Yesterday, 6:05 PM",st:"wait",scene:"towers",pal:["#3b1d0b","#0d0603"],k:"#ffb36b",num:"NRI",cap:"Videsh mein kamaai, Ahmedabad mein ghar",lines:["Videsh mein kamaai,","Ahmedabad mein ghar.","Lekin kyun?","Comment LINK"],
+  confirm:["Rubric 88 / 100: delivered below 90 after 3 fix rounds","Biggest problem: the map scene at 0:31 is too dark"],
+  claims:[["NRI share of sales in the city","Knight Frank · this quarter"],["Rupee vs dollar movement","RBI reference rate"]],
+  posts:{ig:"✈️ Videsh mein kamaai, Ahmedabad mein ghar.\nShehar mein NRI buyers ka hissa badh raha hai.\nRupee aur rent dono unke favour mein kaam kar rahe hain.\nAapke ghar mein koi NRI hai jo ghar dhoondh raha hai?\n👉 Comment \"LINK\" aur hum aapko PropShort app bhejenge.\n\n#RealEstate #NRI #Ahmedabad #Gujarat #PropertyNews",
+   yt:{title:"NRI Ahmedabad mein ghar kyun le rahe hain?",desc:"NRI buyers ka hissa badh raha hai.\nRupee aur rent ka faayda samjho.\n#Shorts #NRI #Ahmedabad"},
+   li:"More NRIs are buying homes in Ahmedabad.\n\n• Their share of city sales is rising this quarter.\n• Currency movement makes Indian homes cheaper for them.\n• Rental demand near business districts supports the case.\n\nWhat this means: Tier-1.5 cities are now on the global Indian's shortlist.\n\nIs your city seeing the same NRI interest?\n\n#RealEstate #NRI #Ahmedabad",
+   x:"NRIs are buying more homes in Ahmedabad: currency and rental demand both help. Is your city seeing the same? #NRI #RealEstate",
+   th:"Videsh mein kamaai, Ahmedabad mein ghar. ✈️\nNRI buyers ka hissa badh raha hai.\nAapke shehar mein bhi? #NRI"}}];
+
+const posts=[
+ {t:"High-rise ke lower floors: sasta ya risky?",look:4,when:1,time:"7:30 PM",st:"sch",pl:["ig","fb","yt","li","x","th"],v:0},
+ {t:"Fire safety: high-rise mein 5 checks",look:5,when:2,time:"1:00 PM",st:"sch",pl:["ig","fb","yt","th"],v:0},
+ {t:"Sanand plots: industrial boom ka asar",look:6,when:4,time:"7:30 PM",st:"sch",pl:["ig","fb","yt","li","x"],v:0},
+ {t:"Repo rate cut: aapki EMI kitni ghategi?",look:1,when:-1,time:"7:30 PM",st:"ok",pl:["ig","fb","yt","li","x","th"],v:41200},
+ {t:"GIFT City office leasing record",look:2,when:-2,time:"1:00 PM",st:"fail",pl:["ig","fb","yt","li"],fail:"li",v:18600},
+ {t:"Carpet area vs built-up area",look:4,when:-3,time:"7:30 PM",st:"ok",pl:["ig","fb","yt","x","th"],v:52800},
+ {t:"Stamp duty: Gujarat vs Maharashtra",look:6,when:-5,time:"7:30 PM",st:"ok",pl:["ig","fb","yt"],v:27400},
+ {t:"Metro phase 2: kis area ko faayda?",look:1,when:-6,time:"1:00 PM",st:"ok",pl:["ig","fb","yt","li","th"],v:33900}];
+
+let S={sel:"v1",tab:"ig",range:30,filter:"all",pick:{},when:"best",checked:{},done:[],gone:[]};
+
+function poster(v,w){
+  const f=w/10;
+  let art="";
+  if(v.scene==="map"){
+    art=`<circle cx="50" cy="118" r="62" fill="${v.k}" opacity=".08"/><path d="M8 140 C30 120 50 150 70 128 S95 112 98 96" stroke="${v.k}" stroke-width="1.4" fill="none" stroke-dasharray="3 3"/>`+
+    [[22,132],[48,138],[70,128],[86,108]].map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${i===3?4:2.4}" fill="${i===3?v.k:'#fff'}"/>`).join("")+
+    `<rect x="0" y="150" width="100" height="28" fill="#000" opacity=".35"/>`;
+  }else{
+    const t=[[4,96,16],[22,70,14],[38,84,12],[52,52,18],[72,78,13],[86,90,14]];
+    art=t.map(([x,y,wd],i)=>`<rect x="${x}" y="${y}" width="${wd}" height="${178-y}" fill="url(#tw${v.id})"/>`+
+      Array.from({length:Math.floor((178-y)/9)},(_,r)=>Array.from({length:Math.floor(wd/5)},(_,c)=>((r*7+c*3+i)%4===0)?`<rect x="${x+2+c*5}" y="${y+4+r*9}" width="2" height="3" fill="${v.k}" opacity=".85"/>`:"").join("")).join("")).join("");
+  }
+  return `<div class="ph" style="width:${w}px;--k:${v.k};font-size:${f}px">
+  <svg class="sky" viewBox="0 0 100 178" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="g${v.id}${w}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${v.pal[0]}"/><stop offset="1" stop-color="${v.pal[1]}"/></linearGradient><linearGradient id="tw${v.id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff" stop-opacity=".16"/><stop offset="1" stop-color="#ffffff" stop-opacity=".04"/></linearGradient></defs><rect width="100" height="178" fill="url(#g${v.id}${w})"/>${art}</svg>
+  ${w>80?`<div class="lg" style="font-size:${f*.9}px"><i></i>PropShort</div><div class="cap" style="font-size:${f*1.25}px">${esc(v.cap)}</div><div class="num" style="font-size:${f*Math.min(2.4,15/v.num.length)}px">${esc(v.num)}</div><div class="sb" style="font-size:${f*.85}px" data-sb>${esc(v.lines[0])}</div><div class="bar"></div><button class="play" data-play="${v.id}" aria-label="Play preview"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z" fill="#04140d"/></svg></button>`:""}
+  </div>`;
+}
+
+const icons={home:'<path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>',inbox:'<path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1 3h6l1-3h5"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',posts:'<path d="M4 5h16M4 12h16M4 19h10"/>',analytics:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',accounts:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 11a3 3 0 100-6M22 21c0-3-2-5-4-5"/>'};
+const views=[["home","Home"],["inbox","Inbox"],["calendar","Calendar"],["posts","Posts"],["analytics","Analytics"],["accounts","Accounts"]];
+const waiting=()=>vids.filter(v=>v.st==="wait").length;
+
+function nav(cur){
+  $("nav").innerHTML=views.map(([k,l])=>`<a href="#${k}" class="${k===cur?"on":""}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${icons[k]}</svg>${l}${k==="inbox"&&waiting()?`<span class="n">${waiting()}</span>`:""}</a>`).join("");
+}
+
+function dayLabel(off){const d=new Date();d.setDate(d.getDate()+off);return d.toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short"})}
+function series(n,seed){const out=[];let v=4200;for(let i=0;i<n;i++){v=Math.max(1800,v+Math.sin(i*1.7+seed)*900+Math.cos(i*.6)*500+i*38);out.push(v)}return out}
+
+function home(){
+  const next=[...S.done.map(d=>({...d,st:"sch"})),...posts.filter(p=>p.st==="sch")].sort((a,b)=>a.when-b.when).slice(0,4);
+  return `
+  <section class="hero">
+    <div>
+      <h1>${waiting()} videos are waiting for you</h1>
+      <p class="sub" style="margin-top:12px">Made in PropShort Studio on Claude. Check them once, and they go out to every account at the best time.</p>
+      <div class="row" style="margin-top:18px"><a class="btn pri" href="#inbox" style="text-decoration:none">Open inbox</a></div>
+      <div class="flow">
+        <div><b>3</b><span>made by Claude today</span></div>
+        <div class="me"><b>${waiting()}</b><span>waiting for you</span></div>
+        <div><b>${posts.filter(p=>p.st==="sch").length+S.done.length}</b><span>scheduled</span></div>
+        <div><b>${posts.filter(p=>p.st!=="sch").length}</b><span>posted this week</span></div>
+      </div>
+    </div>
+    <div class="heroart">${poster(vids[1],120)}${poster(vids[0],170)}</div>
+  </section>
+  <section class="grid k4" style="margin-bottom:16px">
+    ${[["Views, last 7 days","1,84,300","+23%"],["Watched to the end","61%","+4 points"],["\"LINK\" comments","412","+18%"],["New followers","1,920","+9%"]].map(([l,b,u])=>`<div class="card"><p class="lab">${l}</p><p class="big">${b}</p><p class="up">${u} vs the week before</p></div>`).join("")}
+  </section>
+  <section class="grid k2">
+    <div class="card"><div class="row" style="justify-content:space-between"><h2>Views per day</h2><span class="note">All accounts, last 30 days</span></div><svg class="ln" id="ln" role="img" aria-label="Views per day over the last 30 days, rising"></svg></div>
+    <div class="card"><h2 style="margin-bottom:10px">Next up</h2><div class="list">${next.map(p=>`<div class="it" style="grid-template-columns:minmax(0,1fr)"><div><b>${esc(p.t)}</b><div class="row" style="margin-top:6px;justify-content:space-between"><span class="note">${dayLabel(p.when)}, ${p.time}</span><span class="dots">${p.pl.map(pm).join("")}</span></div></div></div>`).join("")}</div>
+    <p class="note" style="margin-top:12px">${accounts.length} accounts connected · <a href="#accounts">1 needs signing in again</a></p></div>
+  </section>`;
+}
+
+function inbox(){
+  const list=vids.filter(v=>v.st==="wait");
+  if(!list.length) return `<div class="top"><div><h1>Inbox</h1><p class="sub">Videos from PropShort Studio arrive here.</p></div><button class="btn" data-add>Add a video</button></div><div class="card empty"><h2>All caught up</h2><p style="margin-top:6px">Every video is scheduled. New ones from Claude will appear here.</p></div>`;
+  if(!list.find(v=>v.id===S.sel)) S.sel=list[0].id;
+  const v=vids.find(x=>x.id===S.sel);
+  if(!S.pick[v.id]) S.pick[v.id]=Object.fromEntries(accounts.map(a=>[a.id,!a.off&&a.b==="ps"]));
+  const pick=S.pick[v.id], n=Object.values(pick).filter(Boolean).length;
+  const ck=S.checked[v.id]||{}; const allCk=v.confirm.every((_,i)=>ck[i]);
+  return `
+  <div class="top"><div><h1>Inbox</h1><p class="sub">Videos from PropShort Studio. Watch, check, choose accounts, approve.</p></div><button class="btn" data-add>Add a video</button></div>
+  <div class="inbox">
+    <div class="list">${list.map(x=>`<button class="it ${x.id===v.id?"on":""}" data-sel="${x.id}">${poster(x,54)}<span><b>${esc(x.t)}</b><span class="row" style="margin-top:6px"><span class="pill ${x.score>=90?"ok":"wait"}">${x.score} / 100</span><span class="note">${x.at}</span></span></span></button>`).join("")}</div>
+    <div class="det">
+      <div class="stick">${poster(v,260)}<p class="note">${looks[v.look]} look · ${v.len} s · Hinglish voice</p></div>
+      <div class="grid">
+        <div><h2 style="font-size:clamp(22px,2.4vw,30px);line-height:1.15">${esc(v.t)}</h2><div class="meta"><span>From PropShort Studio on Claude</span><span>${v.at}</span><span>Look ${v.look}: ${looks[v.look]}</span></div></div>
+        <div class="card"><h3 style="margin-bottom:12px">Quality checks by Claude</h3><div class="score">
+          <div><span class="lab">Rubric</span><b>${v.score} / 100</b><div class="meter ${v.score<90?"lo":""}"><i style="width:${v.score}%"></i></div></div>
+          <div><span class="lab">Screens</span><b>${v.screens}</b><span class="note">longest ${v.longest.toFixed(1)} s</span></div>
+          <div><span class="lab">Voice takes</span><b>${v.voice} of 2</b><span class="note">ElevenLabs</span></div>
+          <div><span class="lab">Facts</span><b>${v.claims.length} sourced</b><span class="note">0 unverified</span></div></div></div>
+        <div class="card"><h3>Before you approve</h3><p class="note" style="margin:4px 0 8px">Claude flagged these. Tick each one once you have checked it.</p>
+          ${v.confirm.map((c,i)=>`<label class="chk"><input type="checkbox" data-ck="${i}" ${ck[i]?"checked":""}><span>${esc(c)}</span></label>`).join("")}
+          <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600;min-height:32px">Facts and sources (${v.claims.length})</summary><div class="claims" style="margin-top:6px">${v.claims.map(([a,b])=>`<div>${esc(a)}<span>${esc(b)}</span></div>`).join("")}</div></details></div>
+        <div class="card"><h3 style="margin-bottom:6px">Post text for each platform</h3>
+          <div class="tabs" role="tablist">${[["ig","Instagram + Facebook",["ig","fb"]],["yt","YouTube",["yt"]],["li","LinkedIn",["li"]],["x","X",["x"]],["th","Threads",["th"]]].map(([k,l,ps])=>`<button role="tab" aria-selected="${S.tab===k}" class="${S.tab===k?"on":""}" data-tab="${k}">${ps.map(pm).join("")}${l}</button>`).join("")}</div>
+          ${editor(v)}</div>
+        <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><h3>Post to</h3><span class="note">${n} of ${accounts.length} accounts</span></div>
+          <div class="acc">${Object.keys(P).map(k=>{const g=accounts.filter(a=>a.p===k);return `<div class="accg"><div><span class="row">${pm(k)}${P[k].n}</span><button class="chip" data-all="${k}">${g.every(a=>a.off||pick[a.id])?"None":"All"}</button></div><div class="row">${g.map(a=>`<button class="tog ${pick[a.id]?"on":""}" data-acc="${a.id}" ${a.off?"disabled title=\"Sign in again on the Accounts page\"":""} aria-pressed="${!!pick[a.id]}"><span class="av" style="width:28px;height:28px;font-size:12px;background:${a.b==="pc"?"var(--pk)":"var(--em)"};color:#04140d">${a.b==="pc"?"PC":"PS"}</span>${esc(a.n)}${a.off?" · signed out":""}</button>`).join("")}</div></div>`}).join("")}</div>
+          <p class="note" style="margin-top:10px">PropCompare accounts are off because this is a PropShort video.</p></div>
+        <div class="card"><h3 style="margin-bottom:10px">When</h3><div class="row">
+          ${[["best","Best time · today 7:30 PM"],["tom","Tomorrow 1:00 PM"],["now","Post now"],["pick","Pick a time"]].map(([k,l])=>`<button class="chip ${S.when===k?"on":""}" data-when="${k}">${l}</button>`).join("")}</div>
+          ${S.when==="pick"?`<label class="note" for="dt" style="display:block;margin-top:12px">Date and time</label><input type="datetime-local" id="dt">`:""}
+          <p class="note" style="margin-top:10px">Best time comes from when your followers watched most in the last 30 days.</p></div>
+        <div class="acts"><button class="btn go" data-approve ${allCk&&n?"":"disabled"}>Approve and schedule</button><button class="btn" data-changes>Ask Claude for changes</button><button class="btn warn" data-reject>Reject</button>${allCk?"":`<span class="note">Tick the checks above to approve.</span>`}</div>
+      </div>
+    </div>
+  </div>`;
+}
+
+const LIM={ig:2200,yt:100,li:3000,x:280,th:500};
+const AIM={ig:"40 to 70 words",yt:"title up to 60 characters",li:"80 to 150 words",x:"up to 250 characters",th:"up to 400 characters"};
+function editor(v){
+  const k=S.tab,p=v.posts[k];
+  if(k==="yt") return `<label class="note" for="ed-t">Title</label><input type="text" id="ed-t" data-ed="title" value="${esc(p.title)}" style="margin:4px 0 10px"><div class="cnt"><span>Aim: ${AIM.yt}</span><span id="c-t">${p.title.length} / 100</span></div><label class="note" for="ed">Description</label><textarea id="ed" data-ed="desc" style="min-height:120px;margin-top:4px">${esc(p.desc)}</textarea>`;
+  return `<textarea id="ed" data-ed="text" aria-label="${P[k==="ig"?"ig":k].n} post text">${esc(p)}</textarea><div class="cnt"><span>Aim: ${AIM[k]}${k==="ig"?" · Comment \"LINK\" CTA":""}</span><span id="c">${counter(k,p)}</span></div>`;
+}
+function counter(k,t){const w=t.replace(/#\S+/g,"").trim().split(/\s+/).filter(Boolean).length;const c=t.length;const over=c>LIM[k];return `<span class="${over?"over":""}">${c} / ${LIM[k]} characters</span>${k==="ig"||k==="li"?` · ${w} words`:""}`}
+
+function calendar(){
+  const d0=new Date(),dow=(d0.getDay()+6)%7;
+  const days=Array.from({length:7},(_,i)=>i-dow);
+  const all=[...posts,...S.done.map(d=>({t:d.t,when:d.when,time:d.time,st:"sch",pl:d.pl}))];
+  return `<div class="top"><div><h1>This week</h1><p class="sub">Everything scheduled and posted, across all ${accounts.length} accounts.</p></div><div class="row"><span class="chip on">Week</span><span class="chip">Month</span></div></div>
+  <div class="cal">${days.map(off=>{const ev=all.filter(p=>p.when===off);const d=new Date();d.setDate(d.getDate()+off);
+    return `<div class="day ${off===0?"today":""}"><h3>${d.toLocaleDateString("en-IN",{weekday:"short"})}<span>${d.getDate()} ${d.toLocaleDateString("en-IN",{month:"short"})}</span></h3>
+    ${ev.map(p=>`<div class="ev"><span class="note">${p.time}${p.st==="ok"?" · posted":p.st==="fail"?" · 1 failed":""}</span><b>${esc(p.t)}</b><span class="row">${p.pl.map(pm).join("")}</span></div>`).join("")||`<p class="note">Nothing planned</p>`}</div>`}).join("")}</div>`;
+}
+
+function postsView(){
+  const st={all:()=>true,sch:p=>p.st==="sch",ok:p=>p.st==="ok",fail:p=>p.st==="fail"};
+  const rows=[...S.done.map(d=>({...d,st:"sch",v:0})),...posts].filter(st[S.filter]).sort((a,b)=>b.when-a.when);
+  return `<div class="top"><div><h1>Posts</h1><p class="sub">Every video and where it went.</p></div>
+  <div class="row">${[["all","All"],["sch","Scheduled"],["ok","Posted"],["fail","Needs attention"]].map(([k,l])=>`<button class="chip ${S.filter===k?"on":""}" data-filter="${k}">${l}</button>`).join("")}</div></div>
+  <div class="card" style="padding:4px 8px"><table class="stack"><thead><tr><th>Video</th><th>When</th><th>Platforms</th><th>Views</th><th>Status</th><th></th></tr></thead><tbody>
+  ${rows.map(p=>`<tr><td><b>${esc(p.t)}</b><br><span class="note">Look ${p.look}: ${looks[p.look]}</span></td><td>${dayLabel(p.when)}<br><span class="note">${p.time}</span></td><td><span class="dots">${p.pl.map(k=>pm(k).replace(`class="pm ${k}"`,`class="pm ${k}${p.fail===k?" f":""}${p.st==="sch"?" s":""}"`)).join("")}</span></td><td>${p.v?fmt(p.v):"·"}</td><td>${p.st==="sch"?`<span class="pill sch">Scheduled</span>`:p.st==="ok"?`<span class="pill ok">Posted</span>`:`<span class="pill bad">LinkedIn failed</span>`}</td><td>${p.st==="fail"?`<button class="btn" data-retry="${esc(p.t)}" style="min-height:36px">Retry</button>`:p.st==="ok"?`<a href="#analytics" class="note">Results</a>`:""}</td></tr>`).join("")}
+  </tbody></table></div>`;
+}
+
+function analytics(){
+  const k=S.range/30;
+  const look=[[2,41200],[3,36400],[6,19100],[1,22300],[4,18200],[5,15400]].sort((a,b)=>b[1]-a[1]);
+  const plat=[["ig",62],["yt",18],["fb",12],["th",3],["li",3],["x",2]];
+  const hook=[["Shocking number",44100],["Contrast (₹X vs ₹Y)",35800],["Question about your money",27600],["Common mistake",21900]];
+  const mx=look[0][1],hx=hook[0][1];
+  return `<div class="top"><div><h1>Analytics</h1><p class="sub">What works, so the next videos from Claude get better.</p></div>
+  <div class="row">${[7,30,90].map(r=>`<button class="chip ${S.range===r?"on":""}" data-range="${r}">${r} days</button>`).join("")}</div></div>
+  <section class="find"><div><h2 style="font-size:clamp(22px,2.6vw,32px);line-height:1.15">Luxury and NRI stories get about twice the views of policy news</h2><p class="sub" style="margin-top:10px">Average views per video by look, last ${S.range} days. This summary is what Claude reads before it picks the next topic.</p></div>
+  <div class="bars">${look.map(([l,v],i)=>`<div><span>${looks[l]}</span><i class="${i<2?"a":""}" style="width:${v/mx*100}%"></i><em>${fmt(v/1000)}k</em></div>`).join("")}</div></section>
+  <section class="grid k4" style="margin-bottom:16px">${[["Views",fmt(184300*k*3.6),"+23%"],["Watched to the end","61%","+4 points"],["\"LINK\" comments",fmt(412*k*3.4),"+18%"],["New followers",fmt(1920*k*3.2),"+9%"]].map(([l,b,u])=>`<div class="card"><p class="lab">${l}</p><p class="big">${b}</p><p class="up">${u}</p></div>`).join("")}</section>
+  <section class="grid k2" style="margin-bottom:16px">
+    <div class="card"><h2>Views per day</h2><svg class="ln" id="ln" role="img" aria-label="Views per day for the selected period"></svg></div>
+    <div class="card"><h2 style="margin-bottom:14px">Where the views come from</h2><div class="bars">${plat.map(([p,v],i)=>`<div><span class="row">${pm(p)}${P[p].n}</span><i class="${i===0?"a":""}" style="width:${v/62*100}%"></i><em>${v}%</em></div>`).join("")}</div></div>
+  </section>
+  <section class="grid k2">
+    <div class="card"><h2 style="margin-bottom:14px">Hooks that hold people</h2><div class="bars">${hook.map(([h,v],i)=>`<div><span>${h}</span><i class="${i===0?"a":""}" style="width:${v/hx*100}%"></i><em>${fmt(v/1000)}k</em></div>`).join("")}</div><p class="note" style="margin-top:12px">Average views per video by the hook type Claude chose.</p></div>
+    <div class="card" style="padding:12px 8px"><h2 style="padding:8px 12px 4px">Top videos</h2><table class="stack"><thead><tr><th>Video</th><th>Views</th><th>Watched</th></tr></thead><tbody>${posts.filter(p=>p.v).sort((a,b)=>b.v-a.v).slice(0,4).map((p,i)=>`<tr><td>${esc(p.t)}</td><td><b>${fmt(p.v)}</b></td><td>${[68,63,58,54][i]}%</td></tr>`).join("")}</tbody></table></div>
+  </section>`;
+}
+
+function accountsView(){
+  return `<div class="top"><div><h1>Accounts</h1><p class="sub">${accounts.length} accounts on 6 platforms. Each one signs in once; the portal keeps the keys encrypted.</p></div></div>
+  ${Object.keys(P).map(k=>{const g=accounts.filter(a=>a.p===k);return `<section class="plat"><div><h2 class="row">${pm(k)}${P[k].n} <span class="note" style="font-weight:500">${g.length} account${g.length>1?"s":""}</span></h2><button class="btn" data-connect="${k}" style="min-height:38px">Connect another</button></div>
+  <div class="accs">${g.map(a=>`<div class="ac"><span class="av" style="background:${a.b==="pc"?"var(--pk)":"var(--em)"}">${a.b==="pc"?"PC":"PS"}</span><div><b>${esc(a.n)}</b><small>${esc(a.h)} · ${fmt(a.f)} followers</small></div>${a.off?`<button class="btn" data-relogin="${a.id}" style="min-height:36px;color:var(--pk2)">Sign in again</button>`:`<span class="pill ok">Connected</span>`}</div>`).join("")}</div></section>`}).join("")}`;
+}
+
+function draw(){
+  const svg=$("ln"); if(!svg) return;
+  const W=svg.clientWidth||600,H=240,n=S.range,data=series(n,S.range);
+  const mx=Math.max(...data)*1.1,pad=36;
+  const x=i=>pad+i*(W-pad-8)/(n-1),y=v=>H-26-(v/mx)*(H-40);
+  const pts=data.map((v,i)=>`${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+  const ticks=[0,.5,1].map(t=>Math.round(mx*t/1000));
+  svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
+  svg.innerHTML=ticks.map(t=>`<line x1="${pad}" x2="${W}" y1="${y(t*1000)}" y2="${y(t*1000)}" stroke="var(--line)"/><text x="0" y="${y(t*1000)+4}" font-size="12" fill="var(--mut)">${t}k</text>`).join("")+
+   `<polygon points="${x(0)},${H-26} ${pts} ${x(n-1)},${H-26}" fill="var(--em)" opacity=".14"/><polyline points="${pts}" fill="none" stroke="var(--em)" stroke-width="2.5" stroke-linejoin="round"/><circle cx="${x(n-1)}" cy="${y(data[n-1])}" r="4.5" fill="var(--em)"/>`+
+   `<text x="${pad}" y="${H-6}" font-size="12" fill="var(--mut)">${n} days ago</text><text x="${W-8}" y="${H-6}" font-size="12" fill="var(--mut)" text-anchor="end">Today</text>`;
+}
+let ro=null;
+
+function render(){
+  const v=(location.hash.slice(1)||"home");
+  const cur=views.some(([k])=>k===v)?v:"home";
+  nav(cur);
+  $("main").innerHTML={home,inbox,calendar,posts:postsView,analytics,accounts:accountsView}[cur]();
+  if(ro){ro.disconnect();ro=null}
+  const svg=$("ln"); if(svg){ro=new ResizeObserver(draw);ro.observe(svg)}
+  window.claude?.hot?.snapshot?.(()=>S);
+}
+
+let tt;
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("show"),3600)}
+
+function dialog(html){const d=$("dlg");d.innerHTML=html;d.showModal()}
+const issues=["Hook is weak","A fact or number is wrong","Voice sounds off","A scene is too slow or still","Caption needs changes","Logo or brand problem"];
+
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button,[data-play]"); if(!b) return;
+  const d=b.dataset;
+  if(d.sel){S.sel=d.sel;S.tab="ig";render();return}
+  if(d.tab){S.tab=d.tab;render();return}
+  if(d.acc){const p=S.pick[S.sel];p[d.acc]=!p[d.acc];render();return}
+  if(d.all){const p=S.pick[S.sel],g=accounts.filter(a=>a.p===d.all&&!a.off),on=g.every(a=>p[a.id]);g.forEach(a=>p[a.id]=!on);render();return}
+  if(d.when){S.when=d.when;render();return}
+  if(d.filter){S.filter=d.filter;render();return}
+  if(d.range){S.range=+d.range;render();return}
+  if(d.approve!==undefined){
+    const v=vids.find(x=>x.id===S.sel),n=Object.values(S.pick[v.id]).filter(Boolean).length;
+    const pl=[...new Set(accounts.filter(a=>S.pick[v.id][a.id]).map(a=>a.p))];
+    const w={best:[0,"7:30 PM"],tom:[1,"1:00 PM"],now:[0,"now"],pick:[2,"10:00 AM"]}[S.when];
+    v.st="sch";S.gone.push(v.id);S.done.push({t:v.t,look:v.look,when:w[0],time:w[1],pl});
+    toast(`Scheduled to ${n} accounts${S.when==="now"?" now":` for ${w[0]?dayLabel(w[0]):"today"}, ${w[1]}`}. Demo only: nothing is posted.`);render();return}
+  if(d.reject!==undefined){const v=vids.find(x=>x.id===S.sel);v.st="rej";S.gone.push(v.id);toast("Rejected. Claude will not reuse this topic.");render();return}
+  if(d.changes!==undefined){
+    const v=vids.find(x=>x.id===S.sel);
+    dialog(`<form class="dl" method="dialog" id="chf"><h2>Ask Claude for changes</h2><p class="note">Pick what is wrong. You get a message to paste into the same Claude chat that made this video.</p>
+    <div class="row">${issues.map((x,i)=>`<label class="tog"><input type="checkbox" id="is${i}" value="${esc(x)}" style="accent-color:var(--em);width:18px;height:18px">${esc(x)}</label>`).join("")}</div>
+    <label class="note" for="chn">Your notes</label><textarea id="chn" style="min-height:90px" placeholder="For example: the number at 0:12 should count up slower"></textarea>
+    <div><p class="note">Message for Claude</p><pre id="chm" style="white-space:pre-wrap;background:var(--soft);border-radius:10px;padding:12px;margin:6px 0 0;font:15px/1.45 inherit;min-height:60px"></pre></div>
+    <div class="acts"><button type="button" class="btn go" id="cpy">Copy message</button><button class="btn" value="close">Close</button></div></form>`);
+    const upd=()=>{const sel=issues.filter((_,i)=>$("is"+i).checked);$("chm").textContent=`Changes for "${v.t}":\n${sel.map(s=>"- "+s).join("\n")||"- (pick at least one)"}${$("chn").value?"\n- "+$("chn").value:""}\nFix only these, keep everything else, run the checks again and deliver the new mp4.`};
+    $("chf").addEventListener("input",upd);upd();
+    $("cpy").addEventListener("click",()=>navigator.clipboard.writeText($("chm").textContent).then(()=>toast("Copied. Paste it into the Claude chat."),()=>toast("Select the message and copy it by hand.")));
+    return}
+  if(d.add!==undefined){
+    dialog(`<form class="dl" method="dialog" id="adf"><h2>Add a video from Claude</h2>
+    <div class="drop"><p><b>Drop the mp4 here</b></p><p class="note" style="margin-top:4px">or choose a file</p><input type="file" id="fv" accept="video/mp4" style="margin-top:10px;max-width:100%"></div>
+    <label class="note" for="dm">Paste Claude's delivery message: the title, posts, facts and checks are filled in from it</label><textarea id="dm" style="min-height:120px" placeholder="Paste the whole delivery message here"></textarea>
+    <div class="acts"><button type="button" class="btn go" id="addok">Add to inbox</button><button class="btn" value="close">Cancel</button></div>
+    <p class="note">Later this happens by itself: the Claude project sends the video straight to this inbox.</p></form>`);
+    $("addok").addEventListener("click",()=>{const txt=$("dm").value.trim(),f=$("fv").files[0];const title=(txt.split("\n").find(l=>l.trim())||f?.name||"New video from Claude").replace(/^[#*\s]+/,"").slice(0,80);
+      const nv={...vids[0],id:"v"+Date.now(),t:title,at:"Just now",st:"wait",posts:JSON.parse(JSON.stringify(vids[0].posts))};vids.unshift(nv);S.sel=nv.id;$("dlg").close();location.hash="inbox";render();toast("Added to the inbox.")});
+    return}
+  if(d.retry){const p=posts.find(x=>x.t===d.retry);if(p){p.st="ok";p.fail=null}toast("LinkedIn post sent again.");render();return}
+  if(d.connect){toast(`Opens ${P[d.connect].n} sign-in. Demo only.`);return}
+  if(d.relogin){const a=accounts.find(x=>x.id===d.relogin);a.off=false;toast(`${a.n} on ${P[a.p].n} is connected again.`);render();return}
+  if(d.play){
+    const ph=b.closest(".ph"),v=vids.find(x=>x.id===d.play),sb=ph.querySelector("[data-sb]"),bar=ph.querySelector(".bar");
+    ph.classList.add("playing");let i=0;const still=matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if(!still){bar.style.transition="none";bar.style.width="0";requestAnimationFrame(()=>{bar.style.transition=`width ${v.lines.length*1.4}s linear`;bar.style.width="100%"})}
+    const tick=setInterval(()=>{i++;if(i>=v.lines.length){clearInterval(tick);ph.classList.remove("playing");return}sb.textContent=v.lines[i]},1400);
+  }
+});
+document.addEventListener("change",e=>{
+  if(e.target.dataset.ck!==undefined){const m=S.checked[S.sel]||(S.checked[S.sel]={});m[e.target.dataset.ck]=e.target.checked;render()}
+});
+document.addEventListener("input",e=>{
+  const ed=e.target.dataset.ed; if(!ed) return;
+  const v=vids.find(x=>x.id===S.sel);
+  if(S.tab==="yt"){v.posts.yt[ed]=e.target.value;if(ed==="title")$("c-t").textContent=`${e.target.value.length} / 100`}
+  else{v.posts[S.tab]=e.target.value;$("c").innerHTML=counter(S.tab,e.target.value)}
+});
+addEventListener("hashchange",render);
+
+const start=d=>{if(d&&d.sel)Object.assign(S,d);S.gone=S.gone||[];vids.forEach(v=>{if(S.gone.includes(v.id))v.st="sch"});render()};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>

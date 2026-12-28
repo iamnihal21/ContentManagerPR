@@ -1,0 +1,23 @@
+postlane-deploy.tar.gz
+.DS_Store
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+.env*
+!.env.example
+
+# Local data and test artifacts
+.studio-data*/
+playwright-report/
+test-results/
+.content-studio*/
+.playwright-mcp/
+
+# Private material: API keys, demo videos, voiceovers and archives
+PRData/
+*.zip
+
+# The approved film kit: 85 MB of models, textures and reference video, kept out of git
+propshort-film-kit/
+audioScripts/
