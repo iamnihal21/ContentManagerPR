@@ -89,7 +89,7 @@ export async function startYouTubeUpload(user: User, input: UploadInit) {
     post_type: "video",
     status: "uploading",
     created_by: user.id,
-    metadata: { privacy: input.privacy, file_name: input.fileName, mime_type: input.mimeType, file_size: input.fileSize },
+    metadata: { privacy: input.publishAt ? "private" : input.privacy, publish_at: input.publishAt, file_name: input.fileName, mime_type: input.mimeType, file_size: input.fileSize },
   }).select("id").single();
   if (postError) throw postError;
 
@@ -109,6 +109,7 @@ export async function startYouTubeUpload(user: User, input: UploadInit) {
       privacy: input.privacy,
       mimeType: input.mimeType,
       fileSize: input.fileSize,
+      publishAt: input.publishAt,
     });
     return { postId: post.id as string, targetId: target.id as string, uploadUrl };
   } catch (error) {

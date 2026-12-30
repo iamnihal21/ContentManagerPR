@@ -6,9 +6,24 @@ import type { InboxVideo } from "@/lib/inbox";
 const towers: [x: number, y: number, width: number][] = [[4, 96, 16], [22, 70, 14], [38, 84, 12], [52, 52, 18], [72, 78, 13], [86, 90, 14]];
 const stops: [x: number, y: number][] = [[22, 132], [48, 138], [70, 128], [86, 108]];
 
-/** A drawn 9:16 stand-in for a video's first frame. From 80 px wide it shows the words and a preview button. */
+/**
+ * A video's 9:16 frame. Real videos from the studio play here from 80 px wide, with their first frame as the cover.
+ * Sample videos show a drawn stand-in with the words and a preview button.
+ */
 export function Poster({ video, width }: { video: InboxVideo; width: number }) {
-  const { poster } = video, unit = width / 10, detailed = width > 80;
+  if (video.poster) return <DrawnPoster video={video} poster={video.poster} width={width} />;
+  const detailed = width > 80;
+  const style = { width, aspectRatio: "9 / 16", borderRadius: detailed ? 18 : 8, boxShadow: detailed ? "0 18px 40px -18px #0008" : undefined };
+  if (detailed && video.videoUrl) {
+    return <video key={video.videoUrl} src={video.videoUrl} poster={video.posterUrl} controls playsInline preload="metadata" aria-label={`Play ${video.title}`} className="shrink-0 bg-black object-cover" style={style} />;
+  }
+  return <div className="relative shrink-0 overflow-hidden bg-black text-white" style={style}>
+    {video.posterUrl ? <img src={video.posterUrl} alt="" className="size-full object-cover" /> : <span className="absolute inset-0 grid place-items-center bg-[linear-gradient(#0b0f0d,#04140d)] p-1 text-center text-[10px] font-bold">{detailed ? video.title : ""}</span>}
+  </div>;
+}
+
+function DrawnPoster({ video, poster, width }: { video: InboxVideo; poster: NonNullable<InboxVideo["poster"]>; width: number }) {
+  const unit = width / 10, detailed = width > 80;
   const [line, setLine] = useState(-1);
   const timer = useRef<ReturnType<typeof setInterval>>(undefined);
   useEffect(() => () => clearInterval(timer.current), []);

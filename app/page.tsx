@@ -9,7 +9,7 @@ import { PlatformMark } from "@/components/ui/platform-mark";
 import { accountSummary } from "@/lib/account-summary";
 import { getAnalyticsInsights } from "@/lib/analytics-insights";
 import { istTime, perDay } from "@/lib/chart";
-import { inboxVideos } from "@/lib/inbox";
+import { inboxVideos } from "@/lib/inbox-data";
 import { getDailyViews } from "@/lib/post-analytics";
 import { getPublishingActivity } from "@/lib/publishing-activity";
 

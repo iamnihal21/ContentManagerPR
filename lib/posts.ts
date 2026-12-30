@@ -11,6 +11,7 @@ import { decryptSecret } from "@/lib/social/crypto";
 import { getValidInstagramToken } from "@/lib/instagram-tokens";
 import { instagramLoginKind } from "@/lib/social/instagram";
 import { socialPlatforms, type SocialPlatform } from "@/lib/social/providers";
+import { signedLink } from "@/lib/studio/storage";
 
 export type PostInput = z.infer<typeof postInputSchema>;
 export type ComposerAccount = { id: string; platform: string; displayName: string; username: string | null };
@@ -40,7 +41,7 @@ export async function getComposerProjects(user: User): Promise<ComposerProject[]
 const textLimits: Record<string, number> = { facebook: 3000, instagram: 2200 };
 type Target = { id: string; social_account_id: string; platform: string; status: string };
 
-async function publishTarget(post: { workspace_id: string; project_id: string; content: string; created_by: string; metadata: { mediaId?: string; mediaType?: string } }, target: Target) {
+async function publishTarget(post: { workspace_id: string; project_id: string; content: string; created_by: string; metadata: { mediaId?: string; mediaType?: string; studioVideoKey?: string } }, target: Target) {
   const admin = createSupabaseAdminClient();
   const { data: mapping, error: mappingError } = await admin.from("project_social_accounts")
     .select("social_account_id").eq("project_id", post.project_id).eq("social_account_id", target.social_account_id).maybeSingle();
@@ -67,7 +68,10 @@ async function publishTarget(post: { workspace_id: string; project_id: string; c
   const token = instagramLogin ? await getValidInstagramToken(connection) : await decryptSecret(pageToken ?? connection.access_token_ciphertext);
 
   let media;
-  if (post.metadata.mediaId && post.metadata.mediaType) {
+  if (post.metadata.studioVideoKey) {
+    // A film from the Inbox: Meta fetches the original file straight from video storage (B2) with a signed link.
+    media = { type: "video/mp4", url: signedLink("GET", post.metadata.studioVideoKey, 6 * 60 * 60) };
+  } else if (post.metadata.mediaId && post.metadata.mediaType) {
     const { data, error } = await admin.storage.from("post-media")
       .createSignedUrl(`${post.created_by}/${post.metadata.mediaId}`, 3600);
     if (error) throw new Error("The attached media is unavailable.");
@@ -128,7 +132,8 @@ export async function publishQueuedPost(postId: string) {
   return { postId, status, results };
 }
 
-export async function createPost(user: User, input: PostInput) {
+/** studioVideoId: an Inbox video, posted straight from video storage (B2) at its original quality. */
+export async function createPost(user: User, input: PostInput, studioVideoId?: string) {
   const workspaceId = await ensureDefaultWorkspace(user);
   await assertWorkspaceWriter(user.id, workspaceId);
   if (input.action !== "draft" && !publishingEnabled()) throw new Error("Publishing is paused.");
@@ -159,7 +164,14 @@ export async function createPost(user: User, input: PostInput) {
 
   let mediaType: string | undefined;
   let mediaSize = 0;
-  if (input.mediaId) {
+  let studioVideoKey: string | undefined;
+  if (studioVideoId) {
+    const { data, error } = await admin.from("studio_videos").select("video_path,size_bytes").eq("id", studioVideoId).eq("workspace_id", workspaceId).maybeSingle();
+    if (error || !data) throw new Error("The Inbox video is missing.");
+    studioVideoKey = data.video_path as string;
+    mediaType = "video/mp4";
+    mediaSize = Number(data.size_bytes ?? 0);
+  } else if (input.mediaId) {
     const { data, error } = await admin.storage.from("post-media").info(`${user.id}/${input.mediaId}`);
     mediaType = data?.contentType ?? data?.metadata?.mimetype;
     mediaSize = data?.size ?? data?.metadata?.size ?? 0;
@@ -188,7 +200,7 @@ export async function createPost(user: User, input: PostInput) {
   const { data: postId, error } = await admin.rpc("enqueue_post", {
     p_workspace: workspaceId, p_project: project.id, p_user: user.id, p_content: input.content,
     p_status: status, p_scheduled_for: input.action === "schedule" ? input.scheduledFor : input.action === "publish" ? new Date().toISOString() : null,
-    p_metadata: { mediaId: input.mediaId, mediaType }, p_targets: targets,
+    p_metadata: studioVideoKey ? { studioVideoKey, mediaType } : { mediaId: input.mediaId, mediaType }, p_targets: targets,
   });
   if (error) throw error;
   if (input.action === "publish") {

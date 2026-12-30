@@ -11,6 +11,8 @@ export const youtubeUploadInitSchema = z.object({
   fileName: z.string().trim().min(1).max(255),
   mimeType: z.enum(supportedVideoTypes),
   fileSize: z.number().int().positive().max(2 * 1024 * 1024 * 1024, "Video files are limited to 2 GB in Postlane."),
+  /** Optional time for YouTube to make the video public by itself. */
+  publishAt: z.iso.datetime().refine((value) => Date.parse(value) > Date.now() + 60_000, "Choose a time in the future.").optional(),
 });
 
 export const youtubeUploadCompleteSchema = z.discriminatedUnion("status", [

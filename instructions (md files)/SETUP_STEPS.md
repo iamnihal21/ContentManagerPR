@@ -27,9 +27,45 @@ paste the whole text of **00_PROJECT_INSTRUCTIONS.md** → Save.
 New chat inside the Project → type **start**.
 It shows 5 real estate stories and waits for your pick. After you pick, it runs script, voice, storyboards and film by itself and ends with the mp4 and a short report.
 
+## 6. Video storage: Backblaze B2 (once, about 10 minutes, free)
+The portal keeps the finished videos here at full quality, one file each. The first 10 GB are free, no card needed. Your social accounts are not connected to it: it only holds the video files.
+1. backblaze.com → Sign up for **B2 Cloud Storage** → confirm your email.
+2. **Buckets → Create a Bucket**: a unique name (for example `propshort-videos-2026`), Files in Bucket: **Private** → Create. On the bucket card, note the **Endpoint** (it looks like `s3.us-west-004.backblazeb2.com`).
+3. **Application Keys → Add a New Application Key**: name `propshort-portal`, Allow Access to Bucket(s): only that bucket, **Read and Write** → Create New Key. The keyID and applicationKey show only once: keep this tab open for step 5.
+4. Let your portal's web page read and upload files in the bucket (CORS, once). This is what lets the Inbox send a video on to YouTube and lets drag-drop work. Backblaze's help pages don't say whether the website's simple CORS option allows uploads, so set it with their command-line tool, on your own computer:
+   1. Make a second, temporary key: **Add a New Application Key**, name `cors-setup`, Allow Access to Bucket(s): **All**, Read and Write.
+   2. In a terminal: `pipx install b2` (or `pip install --user b2`), then `b2 account authorize` and type the temporary keyID and key when it asks.
+   3. Save this as `rules.json`, with your portal address:
+      ```json
+      [{"corsRuleName": "propshort-portal",
+        "allowedOrigins": ["https://your-portal.vercel.app"],
+        "allowedOperations": ["s3_get", "s3_head", "s3_put"],
+        "allowedHeaders": ["content-type"],
+        "exposeHeaders": ["etag"],
+        "maxAgeSeconds": 3600}]
+      ```
+   4. `b2 bucket update --cors-rules "$(cat rules.json)" --lifecycle-rule '{"daysFromHidingToDeleting":1,"daysFromUploadingToHiding":null,"fileNamePrefix":""}' <your-bucket-name> allPrivate`
+      (the lifecycle part makes the bucket keep only the last version of each file, so the 14-day cleanup really frees space; a new bucket keeps all versions)
+   5. `b2 account clear`, then delete the `cors-setup` key on the Application Keys page.
+5. Vercel → the portal project → **Settings → Environment Variables**, add (do not paste them in any chat):
+   - `B2_S3_ENDPOINT` = the endpoint from step 2
+   - `B2_BUCKET` = the bucket name
+   - `B2_KEY_ID` = the keyID
+   - `B2_APPLICATION_KEY` = the applicationKey
+
+   Save, then **Redeploy**.
+
+## 7. Connect the Project to the portal (once)
+1. Live portal → **Inbox → Connect Claude → Make the connector address** → Copy (it shows once; treat it like a password).
+2. claude.ai → **Customize → Connectors** (older menus: Settings → Connectors) → **Add custom connector** → name **PropShort portal** → paste the address → no sign-in → Add.
+3. claude.ai → **Settings → Capabilities** → Code execution and file creation → network access: **Package managers and specific domains** → add the B2 endpoint from step 6 to the additional allowed domains (the Connect Claude window shows it with a copy button).
+4. In the Project, replace 00_PROJECT_INSTRUCTIONS.md with the newest version, and in a chat turn the **PropShort portal** connector on in the tools menu.
+
 ## Each video after that
-1. New chat in the Project → "start" (or "start: <topic>")
-2. Pick the topic (a number, "ok", or your own topic). That is the only approval
-3. Wait for the delivery. If it stops on a blocker, do the one thing it asks, then type "continue"
-4. Read "what I must confirm", watch the mp4 on your phone
-5. Upload the mp4 to the portal for approval and posting
+1. New chat in the Project → "go" / "start" (or "start: <topic>")
+2. Pick the topic (a number, "ok", or your own topic). That is the only approval in the chat
+3. Claude makes the video and sends it to the portal by itself, at full quality
+4. Portal → **Inbox**: watch it, check the facts it flags, choose the accounts, tap **Approve**. The portal posts it (now or at the time you pick)
+5. Want changes? Tap **Ask for changes** in the Inbox, then write **fix** in the same Claude chat: Claude reads your notes from the portal and sends the new version to the Inbox
+
+Old videos clean themselves up: two weeks after a video leaves the Inbox (and its posts are out), the portal deletes its files from B2, so the free 10 GB never fills up. The originals stay in the Claude chat.

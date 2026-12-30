@@ -6,6 +6,8 @@ import { refreshSupabaseSession } from "@/lib/supabase/session";
 export async function proxy(request: NextRequest) {
   // The password form is checked by the password itself. Browsers send "Origin: null" for it, because of the no-referrer policy.
   if (request.nextUrl.pathname === "/api/unlock") return NextResponse.next();
+  // The claude.ai connector calls from Anthropic's servers: no Origin, no cookie. The key in its address is checked by the route.
+  if (request.nextUrl.pathname.startsWith("/api/mcp/")) return NextResponse.next();
   if (request.nextUrl.pathname.startsWith("/api/") && ["POST", "PATCH", "PUT", "DELETE"].includes(request.method)) {
     const appUrl = process.env.NEXT_PUBLIC_APP_URL;
     const origin = appUrl ? new URL(appUrl).origin : request.nextUrl.origin;

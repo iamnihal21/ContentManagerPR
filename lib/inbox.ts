@@ -1,6 +1,4 @@
-import { demoAccountDetails } from "@/lib/demo/portal";
-import { demoInbox } from "@/lib/demo/inbox";
-import { samplePublishing } from "@/lib/demo/mode";
+/** Types and labels for the Inbox, safe to use in the browser. The data comes from lib/inbox-data.ts. */
 
 /** The six video looks of the PropShort Studio project, by number. */
 export const looks: Record<number, string> = { 1: "Map and route", 2: "Luxury night", 3: "NRI journey", 4: "City at street level", 5: "Safety check", 6: "Land and plots" };
@@ -19,29 +17,28 @@ export type InboxVideo = {
   voiceTakes: number;
   arrived: string;
   brand: "ps" | "pc";
-  /** Drawn stand-in for the video's first frame. */
-  poster: { scene: "towers" | "map"; sky: [string, string]; accent: string; number: string; caption: string; lines: string[] };
+  /** Real videos: short-lived links to the file, its first frame and the version without music. */
+  videoUrl?: string;
+  posterUrl?: string;
+  cleanUrl?: string;
+  sizeBytes?: number;
+  /** Sample videos: a drawn stand-in for the first frame. */
+  poster?: { scene: "towers" | "map"; sky: [string, string]; accent: string; number: string; caption: string; lines: string[] };
   /** Things Claude asks a person to check before the video goes out. */
   confirm: string[];
   claims: [fact: string, source: string][];
   posts: { instagram: string; youtube: { title: string; description: string }; linkedin: string; x: string; threads: string };
 };
 
-export type InboxAccount = { id: string; platform: string; name: string; handle: string; brand: "ps" | "pc"; signedOut: boolean };
+export type InboxAccount = { id: string; platform: string; name: string; handle: string; brand: "ps" | "pc"; signedOut: boolean; projectId?: string };
 
-/**
- * Videos waiting for approval. Only the demo has any so far: delivery from the Claude project to the
- * portal (upload, then the custom connector) is the next piece of work.
- */
-export async function inboxVideos(): Promise<InboxVideo[]> {
-  return samplePublishing() ? demoInbox : [];
-}
-
-export async function inboxCount() {
-  return (await inboxVideos()).length;
-}
-
-export async function inboxAccounts(): Promise<InboxAccount[]> {
-  if (!samplePublishing()) return [];
-  return demoAccountDetails.map((account) => ({ id: account.id, platform: account.platform, name: account.display_name, handle: account.handle, brand: account.brand, signedOut: Boolean(account.signedOut) }));
-}
+/** The claude.ai connector, as the Inbox shows it. Null in the demo. */
+export type ClaudeConnector = {
+  connected: boolean; lastUsed: string | null;
+  /** The studio migrations are not applied yet. */
+  setupNeeded: boolean;
+  /** The four B2_ video storage settings are in place. */
+  storageReady: boolean;
+  /** The storage host claude.ai's code sandbox must be allowed to reach. */
+  storageHost: string;
+};

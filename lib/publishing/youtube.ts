@@ -13,7 +13,7 @@ export async function refreshGoogleAccessToken(refreshToken: string) {
   return { accessToken: payload.access_token, expiresIn: payload.expires_in ?? 3600 };
 }
 
-export async function createYouTubeResumableUpload(input: { accessToken: string; title: string; description: string; privacy: "private" | "unlisted" | "public"; mimeType: string; fileSize: number }) {
+export async function createYouTubeResumableUpload(input: { accessToken: string; title: string; description: string; privacy: "private" | "unlisted" | "public"; mimeType: string; fileSize: number; publishAt?: string }) {
   const url = new URL("https://www.googleapis.com/upload/youtube/v3/videos");
   url.searchParams.set("uploadType", "resumable");
   url.searchParams.set("part", "snippet,status");
@@ -28,7 +28,10 @@ export async function createYouTubeResumableUpload(input: { accessToken: string;
     },
     body: JSON.stringify({
       snippet: { title: input.title, description: input.description, categoryId: "22" },
-      status: { privacyStatus: input.privacy, selfDeclaredMadeForKids: false },
+      // YouTube publishes a scheduled video itself: it must be uploaded as private with a publishAt time.
+      status: input.publishAt
+        ? { privacyStatus: "private", publishAt: input.publishAt, selfDeclaredMadeForKids: false }
+        : { privacyStatus: input.privacy, selfDeclaredMadeForKids: false },
     }),
   });
   const uploadUrl = new URL(response.headers.get("location") ?? "");

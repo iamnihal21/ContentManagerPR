@@ -4,7 +4,7 @@ import { Schibsted_Grotesk } from "next/font/google";
 import { Toaster } from "sonner";
 import { AppShell } from "@/components/layout/app-shell";
 import { APP_NAME } from "@/lib/brand";
-import { inboxCount } from "@/lib/inbox";
+import { inboxCount } from "@/lib/inbox-data";
 import { samplePublishing } from "@/lib/demo/mode";
 import { isSupabaseConfigured } from "@/lib/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
