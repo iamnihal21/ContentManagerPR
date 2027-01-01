@@ -242,6 +242,7 @@ test("Facebook login asks for business_management, or sends the Login for Busine
     const plain = (await createAuthorizationRequest("meta", redirect, "w", "u")).authorizationUrl;
     assert.ok(plain.searchParams.get("scope")?.split(",").includes("business_management"), "business-owned Pages need business_management");
     assert.equal(plain.searchParams.get("config_id"), null);
+    assert.equal(plain.searchParams.get("auth_type"), "rerequest", "a reconnect must ask again for permissions missing the first time");
 
     process.env.META_CONFIG_ID = "cfg-all";
     const configured = (await createAuthorizationRequest("meta", redirect, "w", "u")).authorizationUrl;

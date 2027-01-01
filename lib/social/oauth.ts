@@ -48,6 +48,8 @@ export async function createAuthorizationRequest(provider: SocialProviderId, red
   if (provider === "meta" || provider === "facebook") {
     const graphVersion = process.env.META_GRAPH_VERSION ?? "v24.0";
     authorizationUrl.pathname = `/${graphVersion}/dialog/oauth`;
+    // Without rerequest, Facebook reuses the earlier answer and never asks again for a permission that was missing then.
+    authorizationUrl.searchParams.set("auth_type", "rerequest");
   }
   if (provider === "instagram") {
     // Always show the sign-in, so Connect another can use a different login instead of the open session.

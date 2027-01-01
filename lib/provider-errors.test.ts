@@ -51,3 +51,10 @@ test("treats a 200 with an error body as a failure", async (t) => {
   t.mock.method(globalThis, "fetch", async () => Response.json({ error: { code: 190 } }));
   await assert.rejects(callProvider("https://example.test", { family: "meta", label: "Facebook" }), (error: ProviderError) => error.reconnect);
 });
+
+test("Facebook's (#100) No permission says which permission to add and to reconnect", () => {
+  const error = toProviderError("meta", "Facebook", 403, { error: { code: 100, message: "(#100) No permission to publish the video" } });
+  assert.equal(error.kind, "permission");
+  assert.match(error.message, /pages_manage_posts/);
+  assert.match(error.message, /Connect with Facebook & Instagram again/);
+});

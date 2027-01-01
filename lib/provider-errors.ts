@@ -63,6 +63,9 @@ export function toProviderError(family: ProviderFamily, label: string, status: n
     if (code === 10 || (code !== undefined && code >= 200 && code <= 299)) {
       return new ProviderError(`Postlane is missing a ${label} permission. Reconnect and allow every requested permission.`, "permission", { status, code });
     }
+    if (code === 100 && /permission/i.test(error?.message ?? "")) {
+      return new ProviderError(`${label} has not given the portal permission to post here (${error?.message}). In the Meta app, add pages_manage_posts under the Pages use case, then press Connect with Facebook & Instagram again and allow everything.`, "permission", { status, code });
+    }
     if (code === 368) return new ProviderError(`${label} temporarily blocked this action. Check the account in ${label} for warnings.`, "permission", { status, code });
     if (error?.is_transient || code === 1 || code === 2 || status >= 500) {
       return new ProviderError(`${label} is having a temporary problem. Try again in a few minutes.`, "unavailable", { status, code, retryAfterMs });
