@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerEnvironment } from "@/lib/env";
+import { getServerEnvironment, oauthRedirectUri } from "@/lib/env";
 import { getErrorMessage } from "@/lib/errors";
 import { ConnectError, providerErrorCode } from "@/lib/social/connect-errors";
 import { assertConnectionManager, saveSocialConnection } from "@/lib/social/connections";
@@ -34,7 +34,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ pro
     await assertConnectionManager(user.id, session.workspaceId);
 
     const environment = getServerEnvironment();
-    const redirectUri = `${environment.NEXT_PUBLIC_APP_URL}/api/oauth/${provider}/callback`;
+    const redirectUri = oauthRedirectUri(environment.NEXT_PUBLIC_APP_URL, provider);
     let tokens;
     try { tokens = await exchangeAuthorizationCode(provider, code, redirectUri, session.codeVerifier); }
     catch (error) { throw new ConnectError("token_exchange", getErrorMessage(error)); }

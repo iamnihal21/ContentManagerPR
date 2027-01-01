@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerEnvironment } from "@/lib/env";
+import { getServerEnvironment, oauthRedirectUri } from "@/lib/env";
 import { assertConnectionManager, ensureDefaultWorkspace } from "@/lib/social/connections";
 import { createAuthorizationRequest, encodeOAuthSession } from "@/lib/social/oauth";
 import { isSocialProvider } from "@/lib/social/providers";
@@ -18,7 +18,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ pro
 
     const workspaceId = await ensureDefaultWorkspace(user);
     await assertConnectionManager(user.id, workspaceId);
-    const redirectUri = `${environment.NEXT_PUBLIC_APP_URL}/api/oauth/${provider}/callback`;
+    const redirectUri = oauthRedirectUri(environment.NEXT_PUBLIC_APP_URL, provider);
     const { authorizationUrl, session } = await createAuthorizationRequest(provider, redirectUri, workspaceId, user.id);
     const response = NextResponse.redirect(authorizationUrl);
     response.cookies.set(`postlane_oauth_${provider}`, await encodeOAuthSession(session), {

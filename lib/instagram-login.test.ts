@@ -268,3 +268,10 @@ test("a refused Facebook code logs Meta's own reason, and pasted spaces around t
     process.env.META_CLIENT_SECRET = previous;
   }
 });
+
+test("OAuth return addresses use only the portal's origin, whatever is typed in NEXT_PUBLIC_APP_URL", async () => {
+  const { oauthRedirectUri } = await import("./env.ts");
+  for (const typed of ["https://contentmanagerpr.vercel.app", "https://contentmanagerpr.vercel.app/", " https://contentmanagerpr.vercel.app/accounts\n"]) {
+    assert.equal(oauthRedirectUri(typed, "meta"), "https://contentmanagerpr.vercel.app/api/oauth/meta/callback");
+  }
+});

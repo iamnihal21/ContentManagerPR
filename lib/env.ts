@@ -36,3 +36,16 @@ export function getServerEnvironment(): ServerEnvironment {
 export function isSupabaseConfigured() {
   return Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY && process.env.SUPABASE_SERVICE_ROLE_KEY);
 }
+
+/**
+ * The portal's address as scheme + host only, e.g. https://contentmanagerpr.vercel.app.
+ * OAuth return addresses must match the provider's settings character for character, so a trailing slash,
+ * a path or spaces typed into NEXT_PUBLIC_APP_URL must not end up in them.
+ */
+export function appOrigin(value: string) {
+  return new URL(value.trim()).origin;
+}
+
+export function oauthRedirectUri(appUrl: string, provider: string) {
+  return `${appOrigin(appUrl)}/api/oauth/${provider}/callback`;
+}
