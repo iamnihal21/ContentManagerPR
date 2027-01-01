@@ -33,8 +33,8 @@ export const providerDefinitions: Record<SocialProviderId, ProviderDefinition> =
     authorizationUrl: "https://www.facebook.com/dialog/oauth",
     tokenUrl: "https://graph.facebook.com/oauth/access_token",
     // business_management: without it, Pages owned by a business portfolio are missing from the list.
-    // publish_video: pages_manage_posts covers text and photos only; videos on a Page need this as well.
-    scopes: ["pages_show_list", "pages_read_engagement", "pages_manage_posts", "publish_video", "business_management", "instagram_basic", "instagram_content_publish", "instagram_manage_insights", "read_insights"],
+    // pages_manage_posts covers text, photos and videos on a Page. It must also be added under the app's Pages use case, or Meta answers "(#100) No permission".
+    scopes: ["pages_show_list", "pages_read_engagement", "pages_manage_posts", "business_management", "instagram_basic", "instagram_content_publish", "instagram_manage_insights", "read_insights"],
     scopeSeparator: ",",
     supportsPkce: false,
     setupNote: "Instagram accounts appear here only when they are linked to one of your Facebook Pages.",
@@ -58,7 +58,7 @@ export const providerDefinitions: Record<SocialProviderId, ProviderDefinition> =
     platforms: [{ id: "facebook", name: "Facebook", icon: Users, description: "Publish posts, photos and videos to Facebook Pages you manage." }],
     authorizationUrl: "https://www.facebook.com/dialog/oauth",
     tokenUrl: "https://graph.facebook.com/oauth/access_token",
-    scopes: ["pages_show_list", "pages_read_engagement", "pages_manage_posts", "publish_video", "business_management", "read_insights"],
+    scopes: ["pages_show_list", "pages_read_engagement", "pages_manage_posts", "business_management", "read_insights"],
     scopeSeparator: ",",
     supportsPkce: false,
     setupNote: "Uses a Facebook login. One login brings in every Page you manage. Personal profiles cannot be used for automated publishing.",

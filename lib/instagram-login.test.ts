@@ -241,7 +241,6 @@ test("Facebook login asks for business_management, or sends the Login for Busine
   try {
     const plain = (await createAuthorizationRequest("meta", redirect, "w", "u")).authorizationUrl;
     assert.ok(plain.searchParams.get("scope")?.split(",").includes("business_management"), "business-owned Pages need business_management");
-    assert.ok(plain.searchParams.get("scope")?.split(",").includes("publish_video"), "videos on a Page need publish_video");
     assert.equal(plain.searchParams.get("config_id"), null);
 
     process.env.META_CONFIG_ID = "cfg-all";
