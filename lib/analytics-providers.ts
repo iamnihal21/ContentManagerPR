@@ -12,7 +12,7 @@ export type PostMetrics = {
 };
 
 export function platformName(platform: string) {
-  const names: Record<string, string> = { youtube: "YouTube", facebook: "Facebook", instagram: "Instagram" };
+  const names: Record<string, string> = { youtube: "YouTube", facebook: "Facebook", instagram: "Instagram", linkedin: "LinkedIn" };
   return names[platform] ?? platform;
 }
 

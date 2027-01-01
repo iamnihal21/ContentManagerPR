@@ -53,22 +53,24 @@ export async function startUpload(workspaceId: string, sizes: UploadSizes): Prom
   return { uploadId, targets };
 }
 
-/** Puts the uploaded video in the Inbox with its delivery. The film must have arrived; the other two are optional. */
+/** Puts the uploaded video in the Inbox with its delivery. The film and its thumbnail must have arrived; the version
+ * without music is optional. */
 export async function finishDelivery(workspaceId: string, uploadId: string, delivery: Delivery, source: "claude" | "upload") {
   if (!/^[0-9a-f-]{36}$/i.test(uploadId)) throw new StudioError("That upload id is not one the portal gave out.");
   if (!storageReady()) throw new StudioError(new StorageNotReady().message);
   const [video, clean, poster] = await Promise.all((["video", "clean", "poster"] as const).map((file) => objectSize(uploadPath(workspaceId, uploadId, file))));
   if (!video) throw new StudioError("The film has not arrived in storage. Run its upload command first, then send again.");
+  if (!poster) throw new StudioError("The thumbnail has not arrived in storage. Make thumbnail.jpg, run its upload command, then send again.");
   const admin = createSupabaseAdminClient();
   const { data, error } = await admin.from("studio_videos").insert({
     workspace_id: workspaceId, upload_id: uploadId, source, title: delivery.title, look: delivery.look ?? null,
     seconds: delivery.seconds ?? null, score: delivery.score ?? null, screens: delivery.screens ?? null, longest: delivery.longest ?? null,
     voice_takes: delivery.voiceTakes ?? null, brand: delivery.brand,
     video_path: uploadPath(workspaceId, uploadId, "video"), clean_path: clean ? uploadPath(workspaceId, uploadId, "clean") : null,
-    poster_path: poster ? uploadPath(workspaceId, uploadId, "poster") : null, size_bytes: video,
+    poster_path: uploadPath(workspaceId, uploadId, "poster"), size_bytes: video,
     confirm: delivery.confirm, claims: delivery.claims, posts: delivery.posts, script: delivery.script ?? null, log_line: delivery.logLine ?? null,
   }).select("id").single();
   if (error?.code === "23505") throw new StudioError("This upload is already in the Inbox.");
   if (error) throw error;
-  return { videoId: data.id as string, withClean: Boolean(clean), withPoster: Boolean(poster) };
+  return { videoId: data.id as string, withClean: Boolean(clean) };
 }

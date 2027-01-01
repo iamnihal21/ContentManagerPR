@@ -81,6 +81,8 @@ async function measureTarget(target: Target, account: AccountRow | undefined, ru
     accountName: account?.display_name ?? "Social account", metrics: {} };
   if (target.status !== "published") return { ...row, note: "This destination was not published." };
   if (!target.provider_post_id) return { ...row, note: "The provider did not return a post ID." };
+  // Post numbers need LinkedIn's restricted analytics permissions, which this app does not request.
+  if (target.platform === "linkedin") return { ...row, note: "LinkedIn does not share post numbers with this app. See them on the post in LinkedIn." };
   const connection = account?.social_connections as Connection | undefined;
   if (!account || account.platform !== target.platform || !connection || connection.status !== "active") {
     return { ...row, note: "Reconnect this account to load analytics." };

@@ -12,8 +12,8 @@ import { postMediaLimit, postMediaTypes } from "@/lib/post-schema";
 import type { ComposerProject } from "@/lib/posts";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 
-const platforms: Record<string, string> = { facebook: "Facebook", instagram: "Instagram" };
-const limits: Record<string, number> = { facebook: 3000, instagram: 2200 };
+const platforms: Record<string, string> = { facebook: "Facebook", instagram: "Instagram", linkedin: "LinkedIn" };
+const limits: Record<string, number> = { facebook: 3000, instagram: 2200, linkedin: 3000 };
 const field = "mt-2 w-full rounded-lg border border-line-strong bg-panel px-3 py-2.5 text-base focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-100";
 type Action = "draft" | "publish" | "schedule";
 
@@ -45,6 +45,7 @@ export function PostComposer({ projects, schedulerReady }: { projects: ComposerP
     if (instagram && !file) return "Instagram needs a photo (JPEG) or a video (MP4).";
     if (instagram && file?.type === "image/png") return "Instagram does not accept PNG. Use a JPEG photo or an MP4 video.";
     if (instagram && file?.type === "image/jpeg" && file.size > 8 * 1024 * 1024) return "Instagram photos must be 8 MB or smaller.";
+    if (file && file.type !== "video/mp4" && destinations.some(({ platform }) => platform === "linkedin")) return "LinkedIn takes an MP4 video or text only. Remove the photo or turn off LinkedIn.";
     if (action === "schedule") {
       if (!schedulerReady) return "Scheduling is not available until the publishing worker is set up.";
       if (!scheduledFor) return "Pick a date and time to schedule the post.";

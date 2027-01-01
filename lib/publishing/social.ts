@@ -2,7 +2,8 @@ import { callProvider } from "../provider-errors.ts";
 import { instagramGraphUrl } from "../social/instagram.ts";
 
 
-type Media = { type: string; url: string };
+/** cover: a link to the video's thumbnail (JPG), used as the Reel cover on Instagram and the video thumbnail on Facebook. */
+type Media = { type: string; url: string; cover?: string };
 type ProviderResponse = {
   id?: string;
   post_id?: string;
@@ -10,12 +11,14 @@ type ProviderResponse = {
   data?: { id?: string };
 };
 
-async function providerRequest(label: string, url: string, token: string, body?: Record<string, string>, json = false) {
+async function providerRequest(label: string, url: string, token: string, body?: Record<string, string> | FormData, json = false) {
+  const form = body instanceof FormData;
   const { data } = await callProvider<ProviderResponse>(url, {
     family: "meta", label,
     method: body ? "POST" : "GET",
-    headers: { Authorization: `Bearer ${token}`, ...(body && { "Content-Type": json ? "application/json" : "application/x-www-form-urlencoded" }) },
-    body: body ? (json ? JSON.stringify(body) : new URLSearchParams(body)) : undefined,
+    // A FormData body sets its own multipart Content-Type.
+    headers: { Authorization: `Bearer ${token}`, ...(body && !form && { "Content-Type": json ? "application/json" : "application/x-www-form-urlencoded" }) },
+    body: body ? (form ? body : json ? JSON.stringify(body) : new URLSearchParams(body)) : undefined,
     retry: !body,
     timeoutMs: 30_000,
   });
@@ -45,7 +48,14 @@ export async function publishSocialPost(input: {
     if (!media) return requireId((await providerRequest("Facebook", `${graph}/${account}/feed`, token, { message: content })).id);
     if (video) {
       const videoGraph = graph.replace("graph.facebook.com", "graph-video.facebook.com");
-      return requireId((await providerRequest("Facebook", `${videoGraph}/${account}/videos`, token, { file_url: media.url, description: content })).id);
+      const fields = { file_url: media.url, description: content };
+      // Facebook takes a custom thumbnail only as an uploaded file, next to the video's link.
+      const thumb = media.cover ? await fetch(media.cover, { cache: "no-store" }).then((response) => response.ok ? response.blob() : null, () => null) : null;
+      if (!thumb) return requireId((await providerRequest("Facebook", `${videoGraph}/${account}/videos`, token, fields)).id);
+      const form = new FormData();
+      for (const [name, value] of Object.entries(fields)) form.set(name, value);
+      form.set("thumb", thumb, "thumbnail.jpg");
+      return requireId((await providerRequest("Facebook", `${videoGraph}/${account}/videos`, token, form)).id);
     }
     const result = await providerRequest("Facebook", `${graph}/${account}/photos`, token, { url: media.url, message: content });
     return requireId(result.post_id ?? result.id);
@@ -56,7 +66,7 @@ export async function publishSocialPost(input: {
     const base = instagramLogin ? instagramGraphUrl() : graph;
     const container = await providerRequest("Instagram", `${base}/${account}/media`, token, {
       caption: content,
-      ...(video ? { media_type: "REELS", video_url: media.url, ...(!instagramLogin && { share_to_feed: "true" }) } : { image_url: media.url }),
+      ...(video ? { media_type: "REELS", video_url: media.url, ...(media.cover && { cover_url: media.cover }), ...(!instagramLogin && { share_to_feed: "true" }) } : { image_url: media.url }),
     }, Boolean(instagramLogin));
     const creationId = requireId(container.id);
     const processingDeadline = Date.now() + 55_000;

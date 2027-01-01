@@ -1,5 +1,6 @@
-import { callProvider } from "../provider-errors.ts";
-import type { SocialPlatform, SocialProviderId } from "@/lib/social/providers";
+import { callProvider, ProviderError } from "../provider-errors.ts";
+import { linkedinApi, linkedinHeaders } from "../publishing/linkedin.ts";
+import { linkedinOrganizations, type SocialPlatform, type SocialProviderId } from "./providers.ts";
 import { instagramGraphUrl, instagramLoginMode, unifiedGraphUrl, unwrapInstagramData } from "./instagram.ts";
 
 export type DiscoveredSocialAccount = {
@@ -20,8 +21,39 @@ async function providerFetch<T>(url: string, accessToken: string): Promise<T> {
     headers: { Authorization: `Bearer ${accessToken}` } })).data;
 }
 
+async function linkedinFetch<T>(path: string, accessToken: string): Promise<T> {
+  return (await callProvider<T>(`${linkedinApi}${path}`, { family: "linkedin", label: "LinkedIn", retry: true, headers: linkedinHeaders(accessToken) })).data;
+}
+
+type LinkedInOrganization = { id?: number; localizedName?: string; vanityName?: string };
+
+/** The member's own profile, plus (with the Community Management API) every company page they administer. */
+async function discoverLinkedIn(accessToken: string): Promise<DiscoveredSocialAccount[]> {
+  const me = await linkedinFetch<{ sub?: string; name?: string; picture?: string }>("/v2/userinfo", accessToken);
+  if (!me.sub) throw new Error("LinkedIn did not return the member ID.");
+  const accounts: DiscoveredSocialAccount[] = [{ platform: "linkedin", externalAccountId: `urn:li:person:${me.sub}`,
+    displayName: me.name || "LinkedIn profile", avatarUrl: me.picture, metadata: { kind: "person" } }];
+  if (!linkedinOrganizations()) return accounts;
+  try {
+    const acls = await linkedinFetch<{ elements?: { organization?: string }[] }>("/rest/organizationAcls?q=roleAssignee&role=ADMINISTRATOR&state=APPROVED", accessToken);
+    const ids = [...new Set((acls.elements ?? []).map((acl) => acl.organization?.match(/^urn:li:organization:(\d+)$/)?.[1]).filter((id): id is string => Boolean(id)))];
+    for (const id of ids.slice(0, 50)) {
+      const page = await linkedinFetch<LinkedInOrganization>(`/rest/organizations/${id}`, accessToken).catch(() => ({} as LinkedInOrganization));
+      accounts.push({ platform: "linkedin", externalAccountId: `urn:li:organization:${id}`, displayName: page.localizedName ?? `LinkedIn page ${id}`,
+        username: page.vanityName, metadata: { kind: "organization" } });
+    }
+  } catch (error) {
+    // Pages are optional: a missing approval must not block connecting the profile.
+    if (!(error instanceof ProviderError) || (error.kind !== "permission" && error.kind !== "invalid")) throw error;
+    console.error("LinkedIn company pages could not be listed", error.message);
+  }
+  return accounts;
+}
+
 export async function discoverSocialAccounts(provider: SocialProviderId, accessToken: string): Promise<DiscoveredSocialAccount[]> {
   switch (provider) {
+    case "linkedin":
+      return discoverLinkedIn(accessToken);
     case "google": {
       const payload = await providerFetch<{ items?: { id: string; snippet: { title: string; customUrl?: string; thumbnails?: { default?: { url: string } } } }[] }>("https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true", accessToken);
       return (payload.items ?? []).map((channel) => ({ platform: "youtube", externalAccountId: channel.id, displayName: channel.snippet.title, username: channel.snippet.customUrl, avatarUrl: channel.snippet.thumbnails?.default?.url }));

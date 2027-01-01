@@ -4,7 +4,7 @@ import { publishQueuedPost } from "@/lib/posts";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { publishingEnabled } from "@/lib/security-policy";
 
-export const maxDuration = 120;
+export const maxDuration = 300;
 
 export async function GET(request: NextRequest) {
   if (!isCronAuthorized(request)) {

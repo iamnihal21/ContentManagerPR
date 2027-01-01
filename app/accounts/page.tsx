@@ -29,6 +29,7 @@ function errorMessage(error: string, provider?: string) {
       ? "No Facebook Page was found. Create or get admin access to a Facebook Page, then connect again and select it."
       : provider === "instagram"
         ? "No Instagram business or creator account was granted. Connect again and select at least one account."
+        : provider === "linkedin" ? "LinkedIn did not return your profile. Connect again and allow every requested permission."
         : "No YouTube channel was found on that Google account. Create a channel first, then connect again.",
     not_allowed: "Only workspace owners and admins can connect or disconnect accounts.",
     provider_not_configured: `${name} is not set up on the server yet. Add its app credentials, then try again.`,
@@ -68,10 +69,10 @@ export default async function AccountsPage({ searchParams }: { searchParams: Sea
     <>
       <FlashToast type="success" message={query.connected ? `${connectedName} connected. Assign the accounts to a project to start posting.` : undefined} />
       <FlashToast type="error" message={query.error ? errorMessage(query.error, query.provider) : loadError || undefined} />
-      <PageHeader title="Accounts" description={accounts.length ? `${accounts.length} ${accounts.length === 1 ? "account" : "accounts"} on ${platformCount} ${platformCount === 1 ? "platform" : "platforms"}. Each one signs in once; ${APP_NAME} keeps the keys encrypted.` : `Connect the Instagram accounts, Facebook Pages and YouTube channels ${APP_NAME} posts to.`} />
+      <PageHeader title="Accounts" description={accounts.length ? `${accounts.length} ${accounts.length === 1 ? "account" : "accounts"} on ${platformCount} ${platformCount === 1 ? "platform" : "platforms"}. Each one signs in once; ${APP_NAME} keeps the keys encrypted.` : `Connect the Instagram accounts, Facebook Pages, YouTube channels and LinkedIn profiles ${APP_NAME} posts to.`} />
       {inAppBrowser && <div className="mb-5 flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800"><Smartphone className="mt-0.5 size-4 shrink-0" aria-hidden /><p>You are in an app&apos;s built-in browser. Open this page in Safari or Chrome to connect accounts.</p></div>}
 
-      {(["instagram", "facebook", "youtube"] as const).filter((platform) => socialPlatforms.includes(platform)).map((platform) => {
+      {(["instagram", "facebook", "youtube", "linkedin"] as const).filter((platform) => socialPlatforms.includes(platform)).map((platform) => {
         const group = accounts.filter((account) => account.platform === platform);
         const providers = socialProviderIds.filter((id) => providerDefinitions[id].platforms.some((item) => item.id === platform));
         return <section key={platform} className="mb-6 grid gap-2.5" aria-labelledby={`platform-${platform}`}>
@@ -96,14 +97,14 @@ export default async function AccountsPage({ searchParams }: { searchParams: Sea
                 </div>
               </div>;
             })}
-          </div> : <p className="rounded-[14px] border border-dashed border-line-strong p-5 text-sm text-muted">No {platformName(platform)} account yet. {platform === "instagram" ? "Business or creator accounts only." : platform === "facebook" ? "Pages you manage, not personal profiles." : "Any channel on a Google account."}</p>}
+          </div> : <p className="rounded-[14px] border border-dashed border-line-strong p-5 text-sm text-muted">No {platformName(platform)} account yet. {platform === "instagram" ? "Business or creator accounts only." : platform === "facebook" ? "Pages you manage, not personal profiles." : platform === "linkedin" ? "Your profile; company pages after LinkedIn approves the app." : "Any channel on a Google account."}</p>}
         </section>;
       })}
 
       <section className="mb-6 grid gap-2.5" aria-labelledby="coming-next">
         <h2 id="coming-next" className="section-title">Coming next</h2>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-2.5">
-          {[["linkedin", "LinkedIn", "Company page posts"], ["x", "X", "Posts on your X account"], ["threads", "Threads", "Posts on your Threads profile"]].map(([id, name, note]) =>
+          {[["x", "X", "Posts on your X account"], ["threads", "Threads", "Posts on your Threads profile"]].map(([id, name, note]) =>
             <div key={id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-[14px] border border-line bg-raised p-3.5">
               <PlatformMark platform={id} size={34} /><div><b className="block text-[15px]">{name}</b><small className="text-[13px] text-muted">{note}</small></div><span className="pill">Soon</span>
             </div>)}

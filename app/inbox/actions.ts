@@ -21,7 +21,7 @@ const postsSchema = z.object({
 const approveSchema = z.object({
   videoId: z.uuid(),
   posts: postsSchema,
-  /** Instagram and Facebook accounts. YouTube is uploaded by the browser first and reported in youtubePostIds. */
+  /** Instagram, Facebook and LinkedIn accounts. YouTube is uploaded by the browser first and reported in youtubePostIds. */
   accountIds: z.array(z.uuid()).max(50),
   youtubePostIds: z.array(z.uuid()).max(10).default([]),
   at: z.iso.datetime().optional(),
@@ -49,7 +49,7 @@ function refresh() {
 
 const friendly = (error: unknown, fallback: string) => {
   const message = getErrorMessage(error);
-  return /^(Sign in|You do not have permission|This video|Publishing is paused|Every selected account|The same account|Instagram|instagram|facebook|Choose a time|Write the|The Instagram)/.test(message) ? message : fallback;
+  return /^(Sign in|You do not have permission|This video|Publishing is paused|Every selected account|The same account|Instagram|instagram|facebook|linkedin|LinkedIn|Choose a time|Write the|The Instagram)/.test(message) ? message : fallback;
 };
 
 export type ApproveResult = { error?: string; posted?: number; scheduled?: number; drafts?: number; failed?: string[] };
@@ -68,11 +68,18 @@ export async function approveVideo(input: z.input<typeof approveSchema>): Promis
     const video = await waitingVideo(workspaceId, videoId);
     const admin = createSupabaseAdminClient();
     const projects = await getComposerProjects(user);
-    const groups = new Map<string, string[]>();
+    // One post per project and text: Instagram and Facebook share the caption, LinkedIn has its own text.
+    const groups = new Map<string, { projectId: string; text: "instagram" | "linkedin"; accountIds: string[] }>();
     for (const accountId of new Set(accountIds)) {
-      const project = projects.find((entry) => entry.accounts.some((account) => account.id === accountId && (account.platform === "instagram" || account.platform === "facebook")));
-      if (!project) return { error: "Every selected account must be an Instagram or Facebook account in one of your projects." };
-      groups.set(project.id, [...groups.get(project.id) ?? [], accountId]);
+      const project = projects.find((entry) => entry.accounts.some((account) => account.id === accountId && ["instagram", "facebook", "linkedin"].includes(account.platform)));
+      if (!project) return { error: "Every selected account must be an Instagram, Facebook or LinkedIn account in one of your projects." };
+      const linkedin = project.accounts.find((account) => account.id === accountId)?.platform === "linkedin";
+      const text = linkedin ? "linkedin" as const : "instagram" as const;
+      if (text === "linkedin" && !posts.linkedin.trim()) return { error: "Write the LinkedIn post text, or turn off the LinkedIn accounts." };
+      const key = `${project.id}:${text}`;
+      const group = groups.get(key) ?? { projectId: project.id, text, accountIds: [] };
+      group.accountIds.push(accountId);
+      groups.set(key, group);
     }
     if (!groups.size && !youtubePostIds.length) return { error: "Choose at least one account." };
 
@@ -81,9 +88,9 @@ export async function approveVideo(input: z.input<typeof approveSchema>): Promis
     const result: ApproveResult = { posted: 0, scheduled: 0, drafts: 0, failed: [] };
     const postIds: string[] = [...youtubePostIds];
     if (groups.size) {
-      // Instagram and Facebook fetch the original film straight from video storage (B2) when the post goes out.
-      for (const [projectId, socialAccountIds] of groups) {
-        const post = postInputSchema.parse({ projectId, content: posts.instagram, socialAccountIds, action, scheduledFor: action === "schedule" ? at : undefined });
+      // Instagram and Facebook fetch the original film straight from video storage (B2); the portal sends it to LinkedIn.
+      for (const { projectId, text, accountIds: socialAccountIds } of groups.values()) {
+        const post = postInputSchema.parse({ projectId, content: posts[text].trim(), socialAccountIds, action, scheduledFor: action === "schedule" ? at : undefined });
         const created = await createPost(user, post, video.id);
         postIds.push(created.postId);
         if (created.status === "draft") result.drafts! += socialAccountIds.length;

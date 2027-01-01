@@ -1,12 +1,13 @@
 import type { User } from "@supabase/supabase-js";
 import type { z } from "zod";
 import { getErrorMessage } from "@/lib/errors";
-import { createYouTubeResumableUpload, getYouTubeVideo, refreshGoogleAccessToken } from "@/lib/publishing/youtube";
+import { createYouTubeResumableUpload, getYouTubeVideo, refreshGoogleAccessToken, setYouTubeThumbnail } from "@/lib/publishing/youtube";
 import { ProviderError } from "@/lib/provider-errors";
 import { assertWorkspaceWriter, ensureDefaultWorkspace, markConnectionExpired } from "@/lib/social/connections";
 import { discoverSocialAccounts } from "@/lib/social/discovery";
 import { publishingEnabled } from "@/lib/security-policy";
 import { decryptSecret, encryptSecret } from "@/lib/social/crypto";
+import { signedLink, storageReady } from "@/lib/studio/storage";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { youtubeUploadCompleteSchema, youtubeUploadInitSchema } from "@/lib/youtube-schema";
 
@@ -141,10 +142,12 @@ export async function finishYouTubeUpload(user: User, targetId: string, input: U
   if (!account) throw new Error("Connected YouTube account not found.");
 
   let video;
+  let thumbnail: string | undefined;
   if (input.status === "completed") {
     const accessToken = await getValidGoogleAccessToken(await loadConnection(account.connection_id as string));
     video = await getYouTubeVideo({ accessToken, videoId: input.videoId });
     if (video.snippet?.channelId !== account.external_account_id) throw new Error("The uploaded video does not belong to the selected YouTube channel.");
+    if (input.studioVideoId) thumbnail = await setInboxThumbnail(workspaceId, input.studioVideoId, accessToken, video.id);
   }
   const status = video ? "published" : "failed";
   const now = new Date().toISOString();
@@ -161,5 +164,24 @@ export async function finishYouTubeUpload(user: User, targetId: string, input: U
   const { error: finishError } = await admin.from("posts").update({ status, published_at: video ? now : null, updated_at: now })
     .eq("id", post.id).eq("status", "uploading");
   if (finishError) throw finishError;
-  return { status, videoId: video?.id };
+  return { status, videoId: video?.id, ...(thumbnail && { thumbnailError: thumbnail }) };
+}
+
+/** Puts an Inbox video's thumbnail on its YouTube upload. The video is up either way, so a problem comes back as a
+ * message instead of failing the upload. */
+async function setInboxThumbnail(workspaceId: string, studioVideoId: string, accessToken: string, videoId: string) {
+  try {
+    const { data } = await createSupabaseAdminClient().from("studio_videos").select("poster_path").eq("id", studioVideoId).eq("workspace_id", workspaceId).maybeSingle();
+    if (!data?.poster_path || !storageReady()) return undefined;
+    const response = await fetch(signedLink("GET", data.poster_path as string, 300), { cache: "no-store" });
+    if (!response.ok) return "the thumbnail could not be read from storage";
+    await setYouTubeThumbnail({ accessToken, videoId, image: await response.blob() });
+    return undefined;
+  } catch (error) {
+    console.error("Setting the YouTube thumbnail failed", getErrorMessage(error));
+    // thumbnails.set answers 403 when the channel may not use custom thumbnails yet.
+    return error instanceof ProviderError && error.kind === "permission"
+      ? "YouTube allows custom thumbnails only after the channel verifies a phone number (YouTube Studio > Settings > Channel > Feature eligibility)"
+      : getErrorMessage(error);
+  }
 }

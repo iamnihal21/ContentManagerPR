@@ -52,6 +52,10 @@ test("uploads: any size up to 300 MB, as made, one folder per upload", () => {
   assert.equal(uploadSizesSchema.safeParse({ video: studioMaxFile + 1 }).success, false);
   assert.match(uploadSizesSchema.safeParse({ video: studioMaxFile + 1 }).error?.issues[0]?.message ?? "", /300 MB.*Instagram/);
   assert.equal(uploadSizesSchema.safeParse({ video: 1000, poster: studioMaxPoster + 1 }).success, false);
+  // Every video needs its thumbnail, at most 2 MB (YouTube's limit).
+  assert.match(uploadSizesSchema.safeParse({ video: 1000 }).error?.issues[0]?.message ?? "", /thumbnail is missing/);
+  assert.match(uploadSizesSchema.safeParse({ video: 1000, poster: 3 * 1024 * 1024 }).error?.issues[0]?.message ?? "", /2 MB/);
+  assert.ok(uploadSizesSchema.safeParse({ video: 1000, poster: 2 * 1024 * 1024 }).success);
   assert.equal(uploadSizesSchema.safeParse({ clean: 10 }).success, false);
   assert.equal(uploadPath("ws", "u1", "video"), "ws/u1/video.mp4");
   assert.equal(uploadPath("ws", "u1", "poster"), "ws/u1/poster.jpg");
@@ -75,6 +79,10 @@ test("dropped files are sorted by name, and the original (biggest) film wins", (
   assert.equal(sorted.poster?.name, "poster.jpg");
   assert.equal(sorted.delivery?.name, "delivery.json");
   assert.deepEqual(sorted.ignored.map((entry) => entry.name), ["final_50mb.mp4", "watch_1.jpg"]);
+
+  const thumbs = sortClaudeFiles([file("final.mp4", 73), file("watch_1.jpg", 1), file("poster.jpg", 1), file("thumbnail.jpg", 1)], studioMaxFile);
+  assert.equal(thumbs.poster?.name, "thumbnail.jpg");
+  assert.equal(sortClaudeFiles([file("final.mp4", 73), file("watch_1.jpg", 1)], studioMaxFile).poster, undefined);
 
   const small = sortClaudeFiles([file("reel.mp4", 30), file("reel_clean.mp4", 30), file("notes.json", 0.01)], studioMaxFile);
   assert.equal(small.video?.name, "reel.mp4");

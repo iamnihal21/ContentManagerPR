@@ -29,8 +29,10 @@ export async function createAuthorizationRequest(provider: SocialProviderId, red
   authorizationUrl.searchParams.set("client_id", clientId);
   authorizationUrl.searchParams.set("redirect_uri", redirectUri);
   authorizationUrl.searchParams.set("response_type", "code");
-  // Unified Login takes its permissions and Instagram assets from the configuration, so it sends no scope.
-  if (unified) authorizationUrl.searchParams.set("config_id", process.env.INSTAGRAM_UNIFIED_CONFIG_ID!);
+  // A Facebook Login for Business configuration replaces the scope list: Meta can ignore scope on those apps.
+  // Unified Login for Instagram works the same way. Either way the configuration holds the permissions, so no scope is sent.
+  const configId = unified ? process.env.INSTAGRAM_UNIFIED_CONFIG_ID : provider === "meta" || provider === "facebook" ? metaConfigId(provider) : undefined;
+  if (configId) authorizationUrl.searchParams.set("config_id", configId);
   else authorizationUrl.searchParams.set("scope", definition.scopes.join(definition.scopeSeparator));
   authorizationUrl.searchParams.set("state", state);
 
@@ -54,6 +56,12 @@ export async function createAuthorizationRequest(provider: SocialProviderId, red
   }
 
   return { authorizationUrl, session: { state, codeVerifier, workspaceId, userId, provider, createdAt: Date.now() } satisfies OAuthSession };
+}
+
+/** META_CONFIG_ID serves Facebook & Instagram; Facebook Pages only can have its own META_PAGES_CONFIG_ID, or share it. */
+export function metaConfigId(provider: "meta" | "facebook") {
+  const value = (provider === "facebook" ? process.env.META_PAGES_CONFIG_ID?.trim() || process.env.META_CONFIG_ID : process.env.META_CONFIG_ID)?.trim();
+  return value || undefined;
 }
 
 export async function exchangeAuthorizationCode(provider: SocialProviderId, code: string, redirectUri: string, codeVerifier?: string): Promise<OAuthTokenSet> {

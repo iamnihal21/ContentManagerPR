@@ -64,6 +64,17 @@ Facebook supports text, JPEG or PNG photos, and MP4 videos. Instagram requires a
 
 YouTube Shorts use the separate video composer and can be uploaded immediately.
 
+### LinkedIn
+
+1. At https://www.linkedin.com/developers/apps create an app. LinkedIn asks for a company page to own the app; any page you admin works.
+2. Products tab: add **Sign In with LinkedIn using OpenID Connect** and **Share on LinkedIn** (both self-serve).
+3. Auth tab: add the redirect URL `https://YOUR_DOMAIN/api/oauth/linkedin/callback`, and copy the Client ID and Primary Client Secret into `LINKEDIN_CLIENT_ID` and `LINKEDIN_CLIENT_SECRET`.
+4. Accounts → LinkedIn → Connect. Your profile appears; assign it to a project like any other account.
+
+That posts to your own profile. Company pages need the **Community Management API** product, which LinkedIn reviews before approving. Once approved, set `LINKEDIN_ORGANIZATIONS=true` and connect again: every page you administer is added. Do not set it earlier, or LinkedIn refuses the login.
+
+LinkedIn logins last about 60 days and cannot be renewed in the background. When one runs out the account shows Signed out: press Sign in again. Inbox videos post with the LinkedIn tab's text; the portal sends the original film to LinkedIn itself, in 4 MB parts, with its thumbnail. LinkedIn does not give this app post numbers, so Analytics shows a note for LinkedIn destinations.
+
 ### Scheduled publishing
 
 Set a strong `CRON_SECRET` in the Next.js server environment and restart the app. For local tests, run `npm run worker` in a second terminal while `npm run dev` is running. For deployment, configure your hosting scheduler to issue an authenticated `GET /api/cron/publish` every minute with `Authorization: Bearer <CRON_SECRET>`. To trigger a single check manually, with the secret exported in your shell, run:
@@ -78,7 +89,7 @@ The worker claims up to three due posts per call. Calendar lists the scheduled t
 
 Sign-up confirmation and password-reset emails are sent by Supabase, not by this app. Supabase's built-in email service only delivers to members of your Supabase organization and is heavily rate limited, so real users get no email until you set up custom SMTP (Authentication → Emails → SMTP settings) with a provider such as Resend, Postmark or SES. Also add `https://YOUR_DOMAIN/auth/callback` to Authentication → URL Configuration → Redirect URLs, or the links will not work.
 
-Earlier versions supported X, LinkedIn and Threads. Their old connections stay in the database but are hidden and cannot publish.
+Earlier versions supported X and Threads. Their old connections stay in the database but are hidden and cannot publish. LinkedIn is supported again (see LinkedIn above); a LinkedIn connection from the old version needs Sign in again before it can post.
 
 ## Staging and account security
 

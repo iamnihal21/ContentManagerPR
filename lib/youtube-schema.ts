@@ -16,6 +16,10 @@ export const youtubeUploadInitSchema = z.object({
 });
 
 export const youtubeUploadCompleteSchema = z.discriminatedUnion("status", [
-  z.object({ status: z.literal("completed"), videoId: z.string().trim().min(1).max(100) }),
+  z.object({
+    status: z.literal("completed"), videoId: z.string().trim().min(1).max(100),
+    /** An Inbox video: its thumbnail becomes the YouTube thumbnail. */
+    studioVideoId: z.uuid().optional(),
+  }),
   z.object({ status: z.literal("failed"), error: z.string().trim().min(1).max(1000) }),
 ]);

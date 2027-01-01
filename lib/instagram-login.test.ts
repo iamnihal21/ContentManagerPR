@@ -233,3 +233,26 @@ test("Unified accounts publish and read analytics on graph.facebook.com, other k
   assert.equal(instagramLoginKind("meta", { facebook_page_id: "1" }), undefined);
   assert.equal(instagramLoginKind("facebook", {}), undefined);
 });
+
+test("Facebook login asks for business_management, or sends the Login for Business configuration instead of scopes", async () => {
+  const redirect = "https://app.test/api/oauth/meta/callback";
+  delete process.env.META_CONFIG_ID;
+  delete process.env.META_PAGES_CONFIG_ID;
+  try {
+    const plain = (await createAuthorizationRequest("meta", redirect, "w", "u")).authorizationUrl;
+    assert.ok(plain.searchParams.get("scope")?.split(",").includes("business_management"), "business-owned Pages need business_management");
+    assert.equal(plain.searchParams.get("config_id"), null);
+
+    process.env.META_CONFIG_ID = "cfg-all";
+    const configured = (await createAuthorizationRequest("meta", redirect, "w", "u")).authorizationUrl;
+    assert.equal(configured.searchParams.get("config_id"), "cfg-all");
+    assert.equal(configured.searchParams.get("scope"), null, "Meta can reject a request that sends both");
+    assert.equal((await createAuthorizationRequest("facebook", redirect, "w", "u")).authorizationUrl.searchParams.get("config_id"), "cfg-all", "Pages only shares it by default");
+
+    process.env.META_PAGES_CONFIG_ID = "cfg-pages";
+    assert.equal((await createAuthorizationRequest("facebook", redirect, "w", "u")).authorizationUrl.searchParams.get("config_id"), "cfg-pages");
+  } finally {
+    delete process.env.META_CONFIG_ID;
+    delete process.env.META_PAGES_CONFIG_ID;
+  }
+});

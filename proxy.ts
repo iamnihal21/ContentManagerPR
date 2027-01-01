@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { ACCESS_COOKIE, accessPassword, hasAccess } from "@/lib/access";
+import { legalPaths } from "@/lib/legal";
 import { samplePublishing } from "@/lib/demo/mode";
 import { refreshSupabaseSession } from "@/lib/supabase/session";
 
@@ -16,6 +17,8 @@ export async function proxy(request: NextRequest) {
     }
   }
   const { pathname: target } = request.nextUrl;
+  // The privacy policy and data deletion pages stay public: Meta checks them before the app can go Live.
+  if (legalPaths.includes(request.nextUrl.pathname)) return NextResponse.next();
   if (accessPassword() && !["/unlock", "/icon.svg"].includes(target) && !hasAccess(request.cookies.get(ACCESS_COOKIE)?.value)) {
     if (target.startsWith("/api/")) return NextResponse.json({ error: "Enter the portal password first." }, { status: 401 });
     return NextResponse.redirect(new URL("/unlock", request.url));

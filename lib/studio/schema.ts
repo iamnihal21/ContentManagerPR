@@ -5,15 +5,16 @@ import { z } from "zod";
 
 /**
  * Videos arrive exactly as Claude made them, never re-encoded, and are stored as one file each in Backblaze B2.
- * 300 MB is Instagram's limit for a Reel; a poster is one picture.
+ * 300 MB is Instagram's limit for a Reel. Every video comes with a thumbnail (stored as "poster"): the cover on
+ * Instagram, Facebook and YouTube. 2 MB is YouTube's limit for a thumbnail.
  */
 export const studioMaxFile = 300 * 1024 * 1024;
-export const studioMaxPoster = 20 * 1024 * 1024;
+export const studioMaxPoster = 2 * 1024 * 1024;
 
 export const uploadFiles = {
   video: { name: "video.mp4", type: "video/mp4", label: "the film" },
   clean: { name: "clean.mp4", type: "video/mp4", label: "the version without music" },
-  poster: { name: "poster.jpg", type: "image/jpeg", label: "the poster" },
+  poster: { name: "poster.jpg", type: "image/jpeg", label: "the thumbnail" },
 } as const;
 export type UploadFile = keyof typeof uploadFiles;
 
@@ -22,7 +23,8 @@ const fileSize = (label: string, max: number, why: string) => z.number().int().p
 export const uploadSizesSchema = z.object({
   video: fileSize("The film", studioMaxFile, "Instagram's limit for a Reel"),
   clean: fileSize("The version without music", studioMaxFile, "Instagram's limit for a Reel").optional(),
-  poster: fileSize("The poster", studioMaxPoster, "a poster is one picture").optional(),
+  poster: z.number({ error: "The thumbnail is missing: every video needs one (thumbnail.jpg, 1080x1920)." }).int().positive()
+    .max(studioMaxPoster, "The thumbnail must be 2 MB or smaller (YouTube's limit). Save it again as JPG at quality 85."),
 });
 export type UploadSizes = z.infer<typeof uploadSizesSchema>;
 

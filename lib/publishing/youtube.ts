@@ -53,3 +53,16 @@ export async function getYouTubeVideo(input: { accessToken: string; videoId: str
   if (!video) throw new Error("The uploaded YouTube video could not be found.");
   return video;
 }
+
+/** Sets a video's custom thumbnail (a JPG of at most 2 MB). YouTube allows this only on channels that verified a phone
+ * number, and the Shorts feed may still show a frame of the video; the thumbnail shows on the channel and in search. */
+export async function setYouTubeThumbnail(input: { accessToken: string; videoId: string; image: Blob }) {
+  const url = new URL("https://www.googleapis.com/upload/youtube/v3/thumbnails/set");
+  url.searchParams.set("videoId", input.videoId);
+  url.searchParams.set("uploadType", "media");
+  await callProvider(url, {
+    family: "google", label: "YouTube", method: "POST",
+    headers: { Authorization: `Bearer ${input.accessToken}`, "Content-Type": "image/jpeg" },
+    body: input.image,
+  });
+}

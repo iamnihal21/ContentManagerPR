@@ -1,4 +1,4 @@
-// Sorts the files the owner drops into "Add a video from Claude": the film, the version without music, the poster
+// Sorts the files the owner drops into "Add a video from Claude": the film, the version without music, the thumbnail
 // and delivery.json, by their names. Safe in the browser, and tested in studio.test.ts.
 
 type Named = { name: string; size: number };
@@ -19,7 +19,8 @@ export function sortClaudeFiles<T extends Named>(files: T[], limit: number): Sor
   const video = bestFit(films.filter((file) => !isClean(file.name)), limit);
   const clean = bestFit(films.filter((file) => isClean(file.name)), limit);
   const delivery = jsons.find((file) => /delivery/i.test(file.name)) ?? jsons[0];
-  const poster = (pictures.find((file) => /poster/i.test(file.name)) ?? pictures[0]);
+  // Claude's thumbnail (older chats call it poster.jpg); contact sheets and frames are not thumbnails.
+  const poster = pictures.find((file) => /thumb|cover/i.test(file.name)) ?? pictures.find((file) => /poster/i.test(file.name)) ?? pictures.find((file) => !/watch|sheet|frame|board/i.test(file.name));
   const used = new Set([video, clean, delivery, poster].filter(Boolean));
   const fitsPoster = poster && poster.size <= limit ? poster : undefined;
   // A film over the limit only matters when no smaller copy of the same kind was found.

@@ -3,6 +3,7 @@ import { getErrorMessage } from "@/lib/errors";
 import type { z } from "zod";
 import { postInputSchema, postMediaLimit, postMediaTypes } from "@/lib/post-schema";
 import { publishSocialPost } from "@/lib/publishing/social";
+import { publishLinkedInPost } from "@/lib/publishing/linkedin";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { assertWorkspaceWriter, ensureDefaultWorkspace, getWorkspaceRole, markConnectionExpired } from "@/lib/social/connections";
 import { ProviderError } from "@/lib/provider-errors";
@@ -38,10 +39,10 @@ export async function getComposerProjects(user: User): Promise<ComposerProject[]
   }));
 }
 
-const textLimits: Record<string, number> = { facebook: 3000, instagram: 2200 };
+const textLimits: Record<string, number> = { facebook: 3000, instagram: 2200, linkedin: 3000 };
 type Target = { id: string; social_account_id: string; platform: string; status: string };
 
-async function publishTarget(post: { workspace_id: string; project_id: string; content: string; created_by: string; metadata: { mediaId?: string; mediaType?: string; studioVideoKey?: string } }, target: Target) {
+async function publishTarget(post: { workspace_id: string; project_id: string; content: string; created_by: string; metadata: { mediaId?: string; mediaType?: string; studioVideoKey?: string; studioThumbnailKey?: string } }, target: Target) {
   const admin = createSupabaseAdminClient();
   const { data: mapping, error: mappingError } = await admin.from("project_social_accounts")
     .select("social_account_id").eq("project_id", post.project_id).eq("social_account_id", target.social_account_id).maybeSingle();
@@ -70,14 +71,19 @@ async function publishTarget(post: { workspace_id: string; project_id: string; c
   let media;
   if (post.metadata.studioVideoKey) {
     // A film from the Inbox: Meta fetches the original file straight from video storage (B2) with a signed link.
-    media = { type: "video/mp4", url: signedLink("GET", post.metadata.studioVideoKey, 6 * 60 * 60) };
+    // Its thumbnail becomes the Reel cover on Instagram and the video thumbnail on Facebook.
+    const thumbnail = post.metadata.studioThumbnailKey;
+    media = { type: "video/mp4", url: signedLink("GET", post.metadata.studioVideoKey, 6 * 60 * 60), ...(thumbnail && { cover: signedLink("GET", thumbnail, 6 * 60 * 60) }) };
   } else if (post.metadata.mediaId && post.metadata.mediaType) {
     const { data, error } = await admin.storage.from("post-media")
       .createSignedUrl(`${post.created_by}/${post.metadata.mediaId}`, 3600);
     if (error) throw new Error("The attached media is unavailable.");
     media = { type: post.metadata.mediaType, url: data.signedUrl };
   }
-  return publishSocialPost({ platform: account.platform, accountId: account.external_account_id, token, content: post.content, media, instagramLogin })
+  const sent = account.platform === "linkedin"
+    ? publishLinkedInPost({ author: account.external_account_id, token, content: post.content, media })
+    : publishSocialPost({ platform: account.platform, accountId: account.external_account_id, token, content: post.content, media, instagramLogin });
+  return sent
     .catch(async (error) => {
       if (error instanceof ProviderError && error.reconnect) await markConnectionExpired(connection.id);
       throw error;
@@ -165,10 +171,12 @@ export async function createPost(user: User, input: PostInput, studioVideoId?: s
   let mediaType: string | undefined;
   let mediaSize = 0;
   let studioVideoKey: string | undefined;
+  let studioThumbnailKey: string | undefined;
   if (studioVideoId) {
-    const { data, error } = await admin.from("studio_videos").select("video_path,size_bytes").eq("id", studioVideoId).eq("workspace_id", workspaceId).maybeSingle();
+    const { data, error } = await admin.from("studio_videos").select("video_path,poster_path,size_bytes").eq("id", studioVideoId).eq("workspace_id", workspaceId).maybeSingle();
     if (error || !data) throw new Error("The Inbox video is missing.");
     studioVideoKey = data.video_path as string;
+    studioThumbnailKey = (data.poster_path as string | null) ?? undefined;
     mediaType = "video/mp4";
     mediaSize = Number(data.size_bytes ?? 0);
   } else if (input.mediaId) {
@@ -182,8 +190,11 @@ export async function createPost(user: User, input: PostInput, studioVideoId?: s
     const max = textLimits[platform];
     if (!max) throw new Error("Choose the YouTube video composer to upload a Short.");
     if (Array.from(input.content).length > max) throw new Error(`${platform} captions must be at most ${max} characters.`);
-    if (mediaType && platform !== "facebook" && platform !== "instagram") {
-      throw new Error("Attachments are available for Facebook and Instagram in this composer.");
+    if (platform === "linkedin" && mediaType && mediaType !== "video/mp4") {
+      throw new Error("LinkedIn takes an MP4 video or text only in this composer.");
+    }
+    if (mediaType && platform !== "facebook" && platform !== "instagram" && platform !== "linkedin") {
+      throw new Error("Attachments are available for Facebook, Instagram and LinkedIn in this composer.");
     }
     if (platform === "instagram" && (!mediaType || mediaType === "image/png")) {
       throw new Error("Instagram requires a JPEG image or MP4 Reel.");
@@ -200,7 +211,7 @@ export async function createPost(user: User, input: PostInput, studioVideoId?: s
   const { data: postId, error } = await admin.rpc("enqueue_post", {
     p_workspace: workspaceId, p_project: project.id, p_user: user.id, p_content: input.content,
     p_status: status, p_scheduled_for: input.action === "schedule" ? input.scheduledFor : input.action === "publish" ? new Date().toISOString() : null,
-    p_metadata: studioVideoKey ? { studioVideoKey, mediaType } : { mediaId: input.mediaId, mediaType }, p_targets: targets,
+    p_metadata: studioVideoKey ? { studioVideoKey, studioThumbnailKey, mediaType } : { mediaId: input.mediaId, mediaType }, p_targets: targets,
   });
   if (error) throw error;
   if (input.action === "publish") {

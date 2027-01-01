@@ -16,7 +16,7 @@ const tabs: [Tab, string, string[]][] = [["instagram", "Instagram + Facebook", [
 const limit: Record<Tab, number> = { instagram: 2200, youtube: 100, linkedin: 3000, x: 280, threads: 500 };
 const aim: Record<Tab, string> = { instagram: "40 to 70 words · Comment \"LINK\" CTA", youtube: "title up to 60 characters", linkedin: "80 to 150 words", x: "up to 250 characters", threads: "up to 400 characters" };
 /** Networks the portal can post to today. The others get text to copy until their connectors are built. */
-const postable = ["instagram", "facebook", "youtube"];
+const postable = ["instagram", "facebook", "youtube", "linkedin"];
 const when: [string, string][] = [["evening", "This evening 7:30 PM"], ["tomorrow", "Tomorrow 1:00 PM"], ["now", "Post now"], ["pick", "Pick a time"]];
 const lookName = (look: number) => looks[look] ?? "Custom";
 
@@ -35,7 +35,7 @@ function postTime(timing: string, picked: string) {
 type Upload = { postId?: string; targetId?: string; uploadUrl?: string; error?: string };
 
 /** Uploads the approved video from the browser straight to YouTube, like the YouTube composer does. */
-async function uploadToYouTube(video: Blob, account: InboxAccount, title: string, description: string, publishAt?: string) {
+async function uploadToYouTube(video: Blob, account: InboxAccount, title: string, description: string, studioVideoId: string, publishAt?: string) {
   const start = await fetch("/api/youtube/uploads", { method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ projectId: account.projectId, socialAccountId: account.id, title, description, privacy: "public", fileName: "propshort.mp4", mimeType: "video/mp4", fileSize: video.size, publishAt }) });
   const started = await start.json() as Upload;
@@ -43,8 +43,10 @@ async function uploadToYouTube(video: Blob, account: InboxAccount, title: string
   const put = await fetch(started.uploadUrl, { method: "PUT", headers: { "Content-Type": "video/mp4" }, body: video });
   const videoId = put.ok ? (await put.json() as { id?: string }).id : undefined;
   const finish = await fetch(`/api/youtube/uploads/${started.targetId}`, { method: "PATCH", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(videoId ? { status: "completed", videoId } : { status: "failed", error: `YouTube rejected the upload (${put.status}).` }) });
+    body: JSON.stringify(videoId ? { status: "completed", videoId, studioVideoId } : { status: "failed", error: `YouTube rejected the upload (${put.status}).` }) });
   if (!videoId || !finish.ok) throw new Error(`YouTube (${account.name}) did not accept the video.`);
+  const { thumbnailError } = await finish.json() as { thumbnailError?: string };
+  if (thumbnailError) toast.warning(`YouTube (${account.name}): the video is up, but the thumbnail was not set: ${thumbnailError}.`, { duration: 12_000 });
   return started.postId;
 }
 const issues = ["Hook is weak", "A fact or number is wrong", "Voice sounds off", "A scene is too slow or still", "Caption needs changes", "Logo or brand problem"];
@@ -94,7 +96,7 @@ export function InboxView({ videos: initial, accounts, demo, publishing, connect
     const at = postTime(timing, pickedTime);
     if (at === "") return void toast.error("Pick a date and time.");
     const youtube = chosen.filter((account) => account.platform === "youtube");
-    const meta = chosen.filter((account) => account.platform === "instagram" || account.platform === "facebook");
+    const meta = chosen.filter((account) => account.platform === "instagram" || account.platform === "facebook" || account.platform === "linkedin");
     const current = video;
     start(async () => {
       const toastId = toast.loading(youtube.length && publishing ? "Uploading to YouTube…" : "Approving…", { description: "Keep this tab open until it finishes." });
@@ -103,7 +105,7 @@ export function InboxView({ videos: initial, accounts, demo, publishing, connect
         if (youtube.length && publishing) {
           if (!current.videoUrl) throw new Error("The video link expired. Reload the page.");
           const file = await fetch(current.videoUrl).then((response) => { if (!response.ok) throw new Error("The video could not be loaded. Reload the page."); return response.blob(); });
-          for (const account of youtube) youtubePostIds.push(await uploadToYouTube(file, account, current.posts.youtube.title, current.posts.youtube.description, at));
+          for (const account of youtube) youtubePostIds.push(await uploadToYouTube(file, account, current.posts.youtube.title, current.posts.youtube.description, current.id, at));
           toast.loading("Posting…", { id: toastId });
         }
         const result = await approveVideo({ videoId: current.id, posts: current.posts, accountIds: meta.map((account) => account.id), youtubePostIds, at });
@@ -224,14 +226,14 @@ export function InboxView({ videos: initial, accounts, demo, publishing, connect
                   </div>;
                 })}
               </div>
-              <p className="mt-2.5 text-[13px] text-muted">{video.brand === "ps" ? "PropCompare accounts are off because this is a PropShort video." : "PropShort accounts are off because this is a PropCompare video."} LinkedIn, X and Threads are coming next: copy their text from the tabs above for now.</p>
+              <p className="mt-2.5 text-[13px] text-muted">{video.brand === "ps" ? "PropCompare accounts are off because this is a PropShort video." : "PropShort accounts are off because this is a PropCompare video."} LinkedIn posts use the LinkedIn tab's text. X and Threads are coming next: copy their text from the tabs above for now.</p>
             </section>
 
             <section className="card">
               <h3 className="mb-2.5 font-bold">When</h3>
               <div className="flex flex-wrap gap-2">{when.map(([key, label]) => <button key={key} type="button" className="chip" aria-pressed={timing === key} onClick={() => setTiming(key)}>{label}</button>)}</div>
               {timing === "pick" && <><label className="mt-3 block text-[13px] text-muted" htmlFor="pick-time">Date and time</label><input id="pick-time" type="datetime-local" value={pickedTime} onChange={(event) => setPickedTime(event.target.value)} className="mt-1 w-full rounded-lg border border-line bg-page p-3" /></>}
-              <p className="mt-2.5 text-[13px] text-muted">{demo || publishing ? "Times are India time. YouTube gets the video now and makes it public at that time." : "Publishing is paused: approving saves Instagram and Facebook posts as drafts and posts nothing."}</p>
+              <p className="mt-2.5 text-[13px] text-muted">{demo || publishing ? "Times are India time. YouTube gets the video now and makes it public at that time." : "Publishing is paused: approving saves Instagram, Facebook and LinkedIn posts as drafts and posts nothing."}</p>
             </section>
 
             <div className="flex flex-wrap items-center gap-2.5">

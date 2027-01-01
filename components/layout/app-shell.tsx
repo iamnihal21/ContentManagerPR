@@ -4,10 +4,12 @@ import type { ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { Sidebar } from "@/components/layout/sidebar";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
+import { legalPaths } from "@/lib/legal";
 
 export function AppShell({ children, account, demo, inbox }: { children: ReactNode; account: string | null; demo: boolean; inbox: number }) {
   const pathname = usePathname();
 
+  if (legalPaths.includes(pathname)) return <>{children}</>;
   if (pathname === "/login" || pathname === "/reset-password" || pathname === "/unlock") return <><div className="fixed right-4 top-4 z-50 rounded-lg border border-line bg-canvas"><ThemeToggle /></div>{children}</>;
 
   return (

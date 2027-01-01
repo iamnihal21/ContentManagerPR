@@ -11,7 +11,7 @@ import { storageHost, storageReady } from "@/lib/studio/storage";
 // in the Inbox, waiting for the owner's Approve. When the owner asks for changes, Claude reads the notes from here.
 // These tools cannot post, schedule or read anything else.
 
-const localName = { video: "final.mp4", clean: "final_no_music.mp4", poster: "poster.jpg" } as const;
+const localName = { video: "final.mp4", clean: "final_no_music.mp4", poster: "thumbnail.jpg" } as const;
 const inboxUrl = () => `${(process.env.NEXT_PUBLIC_APP_URL ?? "").replace(/\/$/, "")}/inbox`;
 
 const text = (value: unknown) => ({ content: [{ type: "text" as const, text: typeof value === "string" ? value : JSON.stringify(value, null, 2) }] });
@@ -22,7 +22,7 @@ const uploadIdSchema = z.string().regex(/^[0-9a-f-]{36}$/i, "That is not an uplo
 const blockedHelp = () => `If curl fails with a network error, "host not allowed" or "blocked", Claude's sandbox cannot reach the video storage. The owner adds ${storageHost()} once under claude.ai Settings > Capabilities > Code execution > Additional allowed domains; then run the same commands again.`;
 
 export function portalServer(workspaceId: string) {
-  const server = new McpServer({ name: "propshort-portal", version: "1.1.0" });
+  const server = new McpServer({ name: "propshort-portal", version: "1.2.0" });
   const videos = () => createSupabaseAdminClient().from("studio_videos");
 
   server.registerTool("check_portal", {
@@ -33,22 +33,24 @@ export function portalServer(workspaceId: string) {
     const { count } = await videos().select("id", { count: "exact", head: true }).eq("workspace_id", workspaceId).eq("status", "waiting");
     return text({
       connected: true, storageReady: storageReady(), waitingInInbox: count ?? 0, maxFileMB: studioMaxFile / 1024 / 1024, storageHost: storageHost(),
-      quality: "Send the exact final files. Never re-encode, compress or shrink them for the portal: each is stored as it is.",
-      howToSend: "1) start_video_upload with the exact byte sizes, 2) run the curl commands it returns from the code sandbox, 3) send_video_to_portal with the upload_id and the delivery.",
+      quality: "Send the exact final video files. Never re-encode, compress or shrink them for the portal: each is stored as it is.",
+      thumbnail: "Required for every video: thumbnail.jpg, 1080x1920 JPG, at most 2 MB. It becomes the cover on Instagram, Facebook and YouTube.",
+      howToSend: "1) start_video_upload with the exact byte sizes (film and thumbnail), 2) run the curl commands it returns from the code sandbox, 3) send_video_to_portal with the upload_id and the delivery.",
     });
   });
 
   server.registerTool("start_video_upload", {
     title: "Start sending a video to the portal",
-    description: "Step 1 of 2 to send a finished PropShort video to the portal Inbox. Give the exact byte size of each file, as made: never re-encode or compress for the portal (each file up to 300 MB). Returns an upload_id and one ready curl command per file. Run those commands in the code sandbox, then call send_video_to_portal. The links expire in 2 hours.",
+    description: "Step 1 of 2 to send a finished PropShort video to the portal Inbox. Give the exact byte size of each file, as made: never re-encode or compress the videos for the portal (each up to 300 MB). The thumbnail is required (thumbnail.jpg, 1080x1920, at most 2 MB). Returns an upload_id and one ready curl command per file. Run those commands in the code sandbox, then call send_video_to_portal. The links expire in 2 hours.",
     inputSchema: {
       video_bytes: z.number().int().positive().describe("Size in bytes of the finished film (final.mp4)."),
       clean_bytes: z.number().int().positive().optional().describe("Size in bytes of the version without music (final_no_music.mp4), if there is one."),
-      poster_bytes: z.number().int().positive().optional().describe("Size in bytes of the poster (poster.jpg), if there is one."),
+      thumbnail_bytes: z.number().int().positive().optional().describe("Size in bytes of the thumbnail (thumbnail.jpg, 1080x1920 JPG, at most 2 MB). Required for every video."),
+      poster_bytes: z.number().int().positive().optional().describe("Older name for thumbnail_bytes: use thumbnail_bytes."),
     },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
-  }, async ({ video_bytes, clean_bytes, poster_bytes }) => {
-    const sizes = uploadSizesSchema.safeParse({ video: video_bytes, clean: clean_bytes, poster: poster_bytes });
+  }, async ({ video_bytes, clean_bytes, thumbnail_bytes, poster_bytes }) => {
+    const sizes = uploadSizesSchema.safeParse({ video: video_bytes, clean: clean_bytes, poster: thumbnail_bytes ?? poster_bytes });
     if (!sizes.success) return failure(sizes.error.issues[0]?.message ?? "Check the sizes.");
     try {
       const { uploadId, targets } = await startUpload(workspaceId, sizes.data);
@@ -58,7 +60,7 @@ export function portalServer(workspaceId: string) {
           file: localName[target.file],
           curl: `curl -sS -f -X PUT ${Object.entries(target.headers).map(([name, value]) => `-H ${quote(`${name}: ${value}`)}`).join(" ")} --data-binary @${localName[target.file]} ${quote(target.url)}`,
         })),
-        next: "Run each curl from the folder with the files (change the file name after @ if yours differs). Each must finish without an error. Then call send_video_to_portal with this upload_id.",
+        next: "Run each curl from the folder with the files (change the file name after @ if yours differs, for example poster.jpg). Each must finish without an error. Then call send_video_to_portal with this upload_id.",
         ifBlocked: blockedHelp(),
       });
     } catch (error) {
@@ -81,8 +83,7 @@ export function portalServer(workspaceId: string) {
     try {
       const result = await finishDelivery(workspaceId, upload_id, parsed.delivery, "claude");
       if (replaces_upload_id) await videos().update({ status: "replaced" }).eq("workspace_id", workspaceId).eq("upload_id", replaces_upload_id).eq("status", "changes");
-      const missing = [!result.withClean && "the version without music", !result.withPoster && "the poster"].filter(Boolean).join(" and ");
-      return text(`Done: "${parsed.delivery.title}" is in the Inbox at ${inboxUrl()}, waiting for the owner's approval.${missing ? ` It arrived without ${missing}.` : ""}`);
+      return text(`Done: "${parsed.delivery.title}" is in the Inbox at ${inboxUrl()} with its thumbnail, waiting for the owner's approval.${result.withClean ? "" : " It arrived without the version without music."}`);
     } catch (error) {
       return failure(error instanceof StudioError ? error.message : `The portal could not take the video: ${getErrorMessage(error)}`);
     }

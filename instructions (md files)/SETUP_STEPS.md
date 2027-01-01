@@ -56,15 +56,26 @@ The portal keeps the finished videos here at full quality, one file each. The fi
    Save, then **Redeploy**.
 
 ## 7. Connect the Project to the portal (once)
-1. Live portal → **Inbox → Connect Claude → Make the connector address** → Copy (it shows once; treat it like a password).
+1. Live portal → **Inbox → Connect Claude → Make the connector address** → Copy (it shows once; treat it like a password). Keep it in your password manager: every Claude account that uses the Project needs this same address.
 2. claude.ai → **Customize → Connectors** (older menus: Settings → Connectors) → **Add custom connector** → name **PropShort portal** → paste the address → no sign-in → Add.
 3. claude.ai → **Settings → Capabilities** → Code execution and file creation → network access: **Package managers and specific domains** → add the B2 endpoint from step 6 to the additional allowed domains (the Connect Claude window shows it with a copy button).
 4. In the Project, replace 00_PROJECT_INSTRUCTIONS.md with the newest version, and in a chat turn the **PropShort portal** connector on in the tools menu.
 
+## 8. Copy the Project to another Claude account (same quality)
+claude.ai cannot move a Project between accounts, so you build the same Project again. The videos come out the same only if every piece is the same:
+1. **Before you copy:** in the old Project, ask Claude: "List every rule or preference from our chats that is not written in the Project files." Add anything it finds to 00_PROJECT_INSTRUCTIONS.md, because old chats and the Project's memory do not move to the other account.
+2. **The same instructions:** paste the newest 00_PROJECT_INSTRUCTIONS.md. If you ever edited the instructions inside claude.ai, copy that text from the old Project instead, so nothing differs.
+3. **The same files:** 01 to 04, the 6 storyboard pictures and propshort-film-kit-v2.zip (sections 2 and 3).
+4. **The same settings:** section 4: code execution and file creation ON, network access, web search ON, extra usage OFF.
+5. **The same voice:** connect ElevenLabs while signed in to the same ElevenLabs account. The voice lives in that account; another ElevenLabs account would not have it.
+6. **The same model:** in each new chat, pick the same Claude model (and the same thinking setting) you use in the old account. The model matters more for quality than anything else here.
+7. **The portal:** add the PropShort portal connector with the same address (section 7, steps 2 to 4) and allow the B2 domain.
+8. **Test:** write "check the portal", then make one video and compare it with one from the old account.
+
 ## Each video after that
 1. New chat in the Project → "go" / "start" (or "start: <topic>")
 2. Pick the topic (a number, "ok", or your own topic). That is the only approval in the chat
-3. Claude makes the video and sends it to the portal by itself, at full quality
+3. Claude makes the video and its thumbnail and sends both to the portal by itself, at full quality
 4. Portal → **Inbox**: watch it, check the facts it flags, choose the accounts, tap **Approve**. The portal posts it (now or at the time you pick)
 5. Want changes? Tap **Ask for changes** in the Inbox, then write **fix** in the same Claude chat: Claude reads your notes from the portal and sends the new version to the Inbox
 

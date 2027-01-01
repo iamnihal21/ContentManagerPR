@@ -1,9 +1,9 @@
 /**
- * One error type for every Facebook, Instagram and YouTube API call, so callers can react to
+ * One error type for every Facebook, Instagram, YouTube and LinkedIn API call, so callers can react to
  * the kind of failure (reconnect, wait, fix input) instead of parsing provider messages.
  */
 export type ProviderErrorKind = "auth" | "permission" | "rate_limit" | "invalid" | "unavailable";
-export type ProviderFamily = "meta" | "google";
+export type ProviderFamily = "meta" | "google" | "linkedin";
 
 type ProviderErrorOptions = { status?: number; code?: number | string; retryAfterMs?: number; reconnect?: boolean };
 
@@ -21,6 +21,7 @@ export class ProviderError extends Error {
 }
 
 type MetaBody = { error?: { code?: number; error_subcode?: number; message?: string; error_user_msg?: string; is_transient?: boolean } };
+type LinkedInBody = { status?: number; code?: string; serviceErrorCode?: number; message?: string; error?: string; error_description?: string };
 type GoogleBody = { error?: string | { code?: number; message?: string; status?: string; errors?: { reason?: string }[] }; error_description?: string };
 
 const metaRateLimitCodes = new Set([4, 17, 32, 613, 80001, 80002, 80003, 80004, 80005, 80006, 80008, 80009, 80014]);
@@ -67,6 +68,19 @@ export function toProviderError(family: ProviderFamily, label: string, status: n
       return new ProviderError(`${label} is having a temporary problem. Try again in a few minutes.`, "unavailable", { status, code, retryAfterMs });
     }
     if (error) return new ProviderError(error.error_user_msg || `${label} rejected the request: ${error.message ?? `code ${code}`}.`, statusKind(status), { status, code });
+  } else if (family === "linkedin") {
+    const error = body as LinkedInBody | null;
+    const code = error?.code ?? error?.error;
+    if (status === 401 || code === "invalid_grant" || /ACCESS_TOKEN/.test(code ?? "")) {
+      return new ProviderError(`The ${label} login expired or was removed. Reconnect it in Connected accounts.`, "auth", { status, code, reconnect: true });
+    }
+    if (status === 429) return new ProviderError(`${label} rate limit reached. Wait a while before trying again.`, "rate_limit", { status, code, retryAfterMs });
+    if (status === 403) {
+      return new ProviderError(`${label} refused this. Reconnect and allow every requested permission${error?.message ? ` (${error.message})` : ""}.`, "permission", { status, code });
+    }
+    if (status >= 500) return new ProviderError(`${label} is having a temporary problem. Try again in a few minutes.`, "unavailable", { status, code, retryAfterMs });
+    const message = error?.message ?? error?.error_description;
+    if (message) return new ProviderError(`${label} rejected the request: ${message}`, statusKind(status), { status, code });
   } else {
     const raw = (body as GoogleBody | null)?.error;
     // OAuth token endpoint: { error: "invalid_grant", error_description }

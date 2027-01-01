@@ -1,11 +1,11 @@
 import type { LucideIcon } from "lucide-react";
-import { Camera, Play, Users } from "lucide-react";
+import { Briefcase, Camera, Play, Users } from "lucide-react";
 import { instagramLoginMode } from "./instagram.ts";
 
 // Display order on Connected accounts: the three Facebook and Instagram options sit together.
-export const socialProviderIds = ["meta", "instagram", "facebook", "google"] as const;
+export const socialProviderIds = ["meta", "instagram", "facebook", "google", "linkedin"] as const;
 export type SocialProviderId = (typeof socialProviderIds)[number];
-export const socialPlatforms = ["facebook", "instagram", "youtube"] as const;
+export const socialPlatforms = ["facebook", "instagram", "youtube", "linkedin"] as const;
 export type SocialPlatform = (typeof socialPlatforms)[number];
 
 export type ProviderDefinition = {
@@ -32,7 +32,8 @@ export const providerDefinitions: Record<SocialProviderId, ProviderDefinition> =
     ],
     authorizationUrl: "https://www.facebook.com/dialog/oauth",
     tokenUrl: "https://graph.facebook.com/oauth/access_token",
-    scopes: ["pages_show_list", "pages_read_engagement", "pages_manage_posts", "instagram_basic", "instagram_content_publish", "instagram_manage_insights", "read_insights"],
+    // business_management: without it, Pages owned by a business portfolio are missing from the list.
+    scopes: ["pages_show_list", "pages_read_engagement", "pages_manage_posts", "business_management", "instagram_basic", "instagram_content_publish", "instagram_manage_insights", "read_insights"],
     scopeSeparator: ",",
     supportsPkce: false,
     setupNote: "Instagram accounts appear here only when they are linked to one of your Facebook Pages.",
@@ -56,7 +57,7 @@ export const providerDefinitions: Record<SocialProviderId, ProviderDefinition> =
     platforms: [{ id: "facebook", name: "Facebook", icon: Users, description: "Publish posts, photos and videos to Facebook Pages you manage." }],
     authorizationUrl: "https://www.facebook.com/dialog/oauth",
     tokenUrl: "https://graph.facebook.com/oauth/access_token",
-    scopes: ["pages_show_list", "pages_read_engagement", "pages_manage_posts", "read_insights"],
+    scopes: ["pages_show_list", "pages_read_engagement", "pages_manage_posts", "business_management", "read_insights"],
     scopeSeparator: ",",
     supportsPkce: false,
     setupNote: "Uses a Facebook login. One login brings in every Page you manage. Personal profiles cannot be used for automated publishing.",
@@ -73,7 +74,28 @@ export const providerDefinitions: Record<SocialProviderId, ProviderDefinition> =
     supportsPkce: true,
     setupNote: "Google may require OAuth verification before external users can connect.",
   },
+  linkedin: {
+    id: "linkedin",
+    name: "LinkedIn",
+    description: "Post videos and text to a LinkedIn profile, and to company pages once LinkedIn approves the app.",
+    platforms: [{ id: "linkedin", name: "LinkedIn", icon: Briefcase, description: "Publish videos and text posts to your LinkedIn profile or company pages." }],
+    authorizationUrl: "https://www.linkedin.com/oauth/v2/authorization",
+    tokenUrl: "https://www.linkedin.com/oauth/v2/accessToken",
+    // Company pages need the Community Management API. Asking for its scopes before LinkedIn approves the app
+    // makes every login fail, so they are added only when LINKEDIN_ORGANIZATIONS=true.
+    get scopes() {
+      return ["openid", "profile", "w_member_social", ...(linkedinOrganizations() ? ["r_organization_social", "w_organization_social", "rw_organization_admin"] : [])];
+    },
+    scopeSeparator: " ",
+    supportsPkce: false,
+    setupNote: "LinkedIn logins last about 60 days. When one runs out, the account shows Signed out: press Sign in again.",
+  },
 };
+
+/** Company pages are on once LinkedIn approves the Community Management API for the app. */
+export function linkedinOrganizations() {
+  return process.env.LINKEDIN_ORGANIZATIONS === "true";
+}
 
 export function isSocialProvider(value: string): value is SocialProviderId {
   return socialProviderIds.includes(value as SocialProviderId);
@@ -82,7 +104,7 @@ export function isSocialProvider(value: string): value is SocialProviderId {
 export function getProviderCredentials(provider: SocialProviderId) {
   // Facebook Pages only is the same Meta app as the combined option, with fewer permissions.
   // Unified Login for Instagram uses the Meta app ID and secret, not a separate Instagram app.
-  const prefix = provider === "google" ? "GOOGLE"
+  const prefix = provider === "google" ? "GOOGLE" : provider === "linkedin" ? "LINKEDIN"
     : provider === "instagram" && instagramLoginMode() !== "unified" ? "INSTAGRAM" : "META";
   const clientId = process.env[`${prefix}_CLIENT_ID`];
   const clientSecret = process.env[`${prefix}_CLIENT_SECRET`];
