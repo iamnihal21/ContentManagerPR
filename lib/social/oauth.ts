@@ -86,7 +86,10 @@ export async function exchangeAuthorizationCode(provider: SocialProviderId, code
   const response = await fetch(tokenUrl, { method: "POST", headers, body, cache: "no-store" });
   const payload = await response.json() as Record<string, unknown>;
   if (!response.ok || typeof payload.access_token !== "string") {
-    const message = typeof payload.error_description === "string" ? payload.error_description : "The provider rejected the authorization code.";
+    // Google and LinkedIn send error_description; Meta sends { error: { message } }. Neither contains a secret.
+    const metaMessage = typeof payload.error === "object" && payload.error ? (payload.error as { message?: unknown }).message : undefined;
+    const message = typeof payload.error_description === "string" ? payload.error_description
+      : typeof metaMessage === "string" ? `The provider rejected the authorization code: ${metaMessage}` : "The provider rejected the authorization code.";
     throw new Error(message);
   }
 

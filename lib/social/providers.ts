@@ -106,8 +106,9 @@ export function getProviderCredentials(provider: SocialProviderId) {
   // Unified Login for Instagram uses the Meta app ID and secret, not a separate Instagram app.
   const prefix = provider === "google" ? "GOOGLE" : provider === "linkedin" ? "LINKEDIN"
     : provider === "instagram" && instagramLoginMode() !== "unified" ? "INSTAGRAM" : "META";
-  const clientId = process.env[`${prefix}_CLIENT_ID`];
-  const clientSecret = process.env[`${prefix}_CLIENT_SECRET`];
+  // Trimmed: a value pasted into the host's settings with a trailing space or line break is otherwise rejected.
+  const clientId = process.env[`${prefix}_CLIENT_ID`]?.trim();
+  const clientSecret = process.env[`${prefix}_CLIENT_SECRET`]?.trim();
   if (!clientId || !clientSecret) throw new Error(`${providerDefinitions[provider].name} OAuth credentials are not configured.`);
   return { clientId, clientSecret };
 }

@@ -256,3 +256,15 @@ test("Facebook login asks for business_management, or sends the Login for Busine
     delete process.env.META_PAGES_CONFIG_ID;
   }
 });
+
+test("a refused Facebook code logs Meta's own reason, and pasted spaces around the app keys are ignored", async (t) => {
+  const previous = process.env.META_CLIENT_SECRET;
+  process.env.META_CLIENT_SECRET = " meta-secret\n";
+  try {
+    const calls = mockFetch(t, [() => Response.json({ error: { message: "Error validating client secret.", type: "OAuthException", code: 1 } }, { status: 400 })]);
+    await assert.rejects(exchangeAuthorizationCode("meta", "code", "https://app.test/api/oauth/meta/callback"), /Error validating client secret/);
+    assert.equal(new URLSearchParams(String(calls[0].init?.body)).get("client_secret"), "meta-secret");
+  } finally {
+    process.env.META_CLIENT_SECRET = previous;
+  }
+});
