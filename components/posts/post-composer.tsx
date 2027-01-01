@@ -10,7 +10,6 @@ import { Button } from "@/components/ui/button";
 import { requestErrorMessage } from "@/lib/errors";
 import { postMediaLimit, postMediaTypes } from "@/lib/post-schema";
 import type { ComposerProject } from "@/lib/posts";
-import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 
 const platforms: Record<string, string> = { facebook: "Facebook", instagram: "Instagram", linkedin: "LinkedIn" };
 const limits: Record<string, number> = { facebook: 3000, instagram: 2200, linkedin: 3000 };
@@ -69,7 +68,7 @@ export function PostComposer({ projects, schedulerReady }: { projects: ComposerP
     const date = new Date(scheduledFor);
     const progress = (text: string) => { setBusy(text); toast.loading(text, { id: "post" }); };
     setPendingAction(action);
-    progress(file && !mediaId ? "Uploading media…" : "Saving post…");
+    progress(file && !mediaId ? `Uploading media (${Math.ceil(file.size / 1024 / 1024)} MB)… keep this window open` : "Saving post…");
     try {
       let uploadedId = mediaId;
       if (file && !uploadedId) {
@@ -79,9 +78,8 @@ export function PostComposer({ projects, schedulerReady }: { projects: ComposerP
         });
         const ticket = await start.json();
         if (!start.ok) throw new Error(ticket.error ?? "Could not start the upload.");
-        const { error } = await createSupabaseBrowserClient().storage.from("post-media")
-          .uploadToSignedUrl(ticket.path, ticket.token, file, { contentType: file.type });
-        if (error) throw new Error("Upload failed. Check your connection and the storage size limit.");
+        const put = await fetch(ticket.url, { method: "PUT", headers: ticket.headers, body: file });
+        if (!put.ok) throw new Error(`Storage refused the file (HTTP ${put.status}). Try again.`);
         uploadedId = ticket.mediaId as string;
         setMediaId(uploadedId);
       }
@@ -142,15 +140,15 @@ export function PostComposer({ projects, schedulerReady }: { projects: ComposerP
                 type="file" accept={postMediaTypes.join(",")} onChange={(event) => {
                   const candidate = event.target.files?.[0];
                   if (!candidate) return;
-                  if (!postMediaTypes.some((type) => type === candidate.type) || !candidate.size || candidate.size > postMediaLimit) {
+                  if (!postMediaTypes.some((type) => type === candidate.type) || !candidate.size || candidate.size > postMediaLimit(candidate.type)) {
                     event.target.value = "";
-                    toast.error(candidate.size > postMediaLimit ? "That file is larger than 50 MB." : "Choose a JPEG, PNG or MP4 file.");
+                    toast.error(candidate.size > postMediaLimit(candidate.type) ? (candidate.type === "video/mp4" ? "Videos can be up to 300 MB." : "Photos can be up to 50 MB.") : "Choose a JPEG, PNG or MP4 file.");
                     return;
                   }
                   setFile(candidate); setPreview(""); setMediaId(undefined);
                 }} />
             </label>
-            <p className="mt-2 text-sm text-muted">One file up to 50 MB. Facebook accepts JPEG, PNG and MP4. Instagram accepts JPEG up to 8 MB or MP4 Reels.</p>
+            <p className="mt-2 text-sm text-muted">One file: an MP4 up to 300 MB, or a photo up to 50 MB. Facebook accepts JPEG, PNG and MP4. Instagram accepts JPEG up to 8 MB or MP4 Reels.</p>
             {file && <div className="mt-3 flex items-center justify-between gap-3 text-sm">
               <span className="truncate">{file.name}</span>
               <button type="button" className="font-semibold text-brand-300 underline" onClick={() => { setFile(undefined); setPreview(""); setMediaId(undefined); }}>Remove</button>

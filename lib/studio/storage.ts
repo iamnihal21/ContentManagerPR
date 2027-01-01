@@ -34,12 +34,17 @@ export function signedLink(method: "GET" | "PUT" | "HEAD" | "DELETE", key: strin
   return presignS3({ method, host: settings.host, path: `/${settings.bucket}/${key}`, region: settings.region, keyId: settings.keyId, secret: settings.secret, expires: seconds });
 }
 
+/** The object's size in bytes and its type, or size 0 when it is not there. */
+export async function objectInfo(key: string) {
+  const response = await fetch(signedLink("HEAD", key, 300), { method: "HEAD", cache: "no-store" });
+  if (response.status === 404) return { size: 0, type: "" };
+  if (!response.ok) throw new Error(`Video storage answered ${response.status}. Check the B2 settings.`);
+  return { size: Number(response.headers.get("content-length") ?? 0), type: (response.headers.get("content-type") ?? "").split(";")[0].trim() };
+}
+
 /** The object's size in bytes, or 0 when it is not there. */
 export async function objectSize(key: string) {
-  const response = await fetch(signedLink("HEAD", key, 300), { method: "HEAD", cache: "no-store" });
-  if (response.status === 404) return 0;
-  if (!response.ok) throw new Error(`Video storage answered ${response.status}. Check the B2 settings.`);
-  return Number(response.headers.get("content-length") ?? 0);
+  return (await objectInfo(key)).size;
 }
 
 /** Deletes one object. Deleting one that is already gone is fine. */

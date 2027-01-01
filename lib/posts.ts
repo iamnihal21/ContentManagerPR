@@ -1,7 +1,7 @@
 import type { User } from "@supabase/supabase-js";
 import { getErrorMessage } from "@/lib/errors";
 import type { z } from "zod";
-import { postInputSchema, postMediaLimit, postMediaTypes } from "@/lib/post-schema";
+import { postInputSchema, postMediaKey, postMediaLimit, postMediaTypes } from "@/lib/post-schema";
 import { publishSocialPost } from "@/lib/publishing/social";
 import { publishLinkedInPost } from "@/lib/publishing/linkedin";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -12,7 +12,7 @@ import { decryptSecret } from "@/lib/social/crypto";
 import { getValidInstagramToken } from "@/lib/instagram-tokens";
 import { instagramLoginKind } from "@/lib/social/instagram";
 import { socialPlatforms, type SocialPlatform } from "@/lib/social/providers";
-import { signedLink } from "@/lib/studio/storage";
+import { objectInfo, signedLink } from "@/lib/studio/storage";
 
 export type PostInput = z.infer<typeof postInputSchema>;
 export type ComposerAccount = { id: string; platform: string; displayName: string; username: string | null };
@@ -42,7 +42,7 @@ export async function getComposerProjects(user: User): Promise<ComposerProject[]
 const textLimits: Record<string, number> = { facebook: 3000, instagram: 2200, linkedin: 3000 };
 type Target = { id: string; social_account_id: string; platform: string; status: string };
 
-async function publishTarget(post: { workspace_id: string; project_id: string; content: string; created_by: string; metadata: { mediaId?: string; mediaType?: string; studioVideoKey?: string; studioThumbnailKey?: string } }, target: Target) {
+async function publishTarget(post: { workspace_id: string; project_id: string; content: string; created_by: string; metadata: { mediaId?: string; mediaKey?: string; mediaType?: string; studioVideoKey?: string; studioThumbnailKey?: string } }, target: Target) {
   const admin = createSupabaseAdminClient();
   const { data: mapping, error: mappingError } = await admin.from("project_social_accounts")
     .select("social_account_id").eq("project_id", post.project_id).eq("social_account_id", target.social_account_id).maybeSingle();
@@ -74,7 +74,11 @@ async function publishTarget(post: { workspace_id: string; project_id: string; c
     // Its thumbnail becomes the Reel cover on Instagram and the video thumbnail on Facebook.
     const thumbnail = post.metadata.studioThumbnailKey;
     media = { type: "video/mp4", url: signedLink("GET", post.metadata.studioVideoKey, 6 * 60 * 60), ...(thumbnail && { cover: signedLink("GET", thumbnail, 6 * 60 * 60) }) };
+  } else if (post.metadata.mediaKey && post.metadata.mediaType) {
+    // An attachment from the Posts composer, fetched by the platform straight from video storage (B2).
+    media = { type: post.metadata.mediaType, url: signedLink("GET", post.metadata.mediaKey, 6 * 60 * 60) };
   } else if (post.metadata.mediaId && post.metadata.mediaType) {
+    // Posts saved before attachments moved to B2 keep their file in Supabase Storage.
     const { data, error } = await admin.storage.from("post-media")
       .createSignedUrl(`${post.created_by}/${post.metadata.mediaId}`, 3600);
     if (error) throw new Error("The attached media is unavailable.");
@@ -172,6 +176,7 @@ export async function createPost(user: User, input: PostInput, studioVideoId?: s
   let mediaSize = 0;
   let studioVideoKey: string | undefined;
   let studioThumbnailKey: string | undefined;
+  let mediaKey: string | undefined;
   if (studioVideoId) {
     const { data, error } = await admin.from("studio_videos").select("video_path,poster_path,size_bytes").eq("id", studioVideoId).eq("workspace_id", workspaceId).maybeSingle();
     if (error || !data) throw new Error("The Inbox video is missing.");
@@ -180,11 +185,13 @@ export async function createPost(user: User, input: PostInput, studioVideoId?: s
     mediaType = "video/mp4";
     mediaSize = Number(data.size_bytes ?? 0);
   } else if (input.mediaId) {
-    const { data, error } = await admin.storage.from("post-media").info(`${user.id}/${input.mediaId}`);
-    mediaType = data?.contentType ?? data?.metadata?.mimetype;
-    mediaSize = data?.size ?? data?.metadata?.size ?? 0;
-    if (error || !data || mediaSize <= 0 || mediaSize > postMediaLimit ||
-      !postMediaTypes.some((type) => type === mediaType)) throw new Error("The uploaded media is missing or unsupported.");
+    mediaKey = postMediaKey(workspaceId, input.mediaId);
+    const stored = await objectInfo(mediaKey);
+    mediaType = stored.type;
+    mediaSize = stored.size;
+    if (mediaSize <= 0 || !postMediaTypes.some((type) => type === mediaType) || mediaSize > postMediaLimit(mediaType)) {
+      throw new Error("The uploaded media is missing or unsupported.");
+    }
   }
   for (const { platform } of targets) {
     const max = textLimits[platform];
@@ -211,7 +218,7 @@ export async function createPost(user: User, input: PostInput, studioVideoId?: s
   const { data: postId, error } = await admin.rpc("enqueue_post", {
     p_workspace: workspaceId, p_project: project.id, p_user: user.id, p_content: input.content,
     p_status: status, p_scheduled_for: input.action === "schedule" ? input.scheduledFor : input.action === "publish" ? new Date().toISOString() : null,
-    p_metadata: studioVideoKey ? { studioVideoKey, studioThumbnailKey, mediaType } : { mediaId: input.mediaId, mediaType }, p_targets: targets,
+    p_metadata: studioVideoKey ? { studioVideoKey, studioThumbnailKey, mediaType } : { mediaKey, mediaType }, p_targets: targets,
   });
   if (error) throw error;
   if (input.action === "publish") {

@@ -1,7 +1,12 @@
 import { z } from "zod";
 
 export const postMediaTypes = ["image/jpeg", "image/png", "video/mp4"] as const;
-export const postMediaLimit = 50 * 1024 * 1024;
+/** Videos go up to 300 MB (Instagram's limit for a Reel); photos up to 50 MB. Both are stored in Backblaze B2. */
+export const postVideoLimit = 300 * 1024 * 1024;
+export const postPhotoLimit = 50 * 1024 * 1024;
+export const postMediaLimit = (type: string) => type === "video/mp4" ? postVideoLimit : postPhotoLimit;
+/** Where an attachment from the Posts composer lives in video storage (B2). */
+export const postMediaKey = (workspaceId: string, mediaId: string) => `posts/${workspaceId}/${mediaId}`;
 
 export const postInputSchema = z.object({
   projectId: z.uuid(),
